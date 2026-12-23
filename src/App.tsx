@@ -17,6 +17,9 @@ const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ defa
 const GalleryPage = lazy(() => import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage })));
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage').then((m) => ({ default: m.ProjectDetailPage })));
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage').then((m) => ({ default: m.ProjectsPage })));
+const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+import { AdminGuard } from './components/admin/AdminGuard';
 
 function RouteFallback() {
   return (
@@ -31,6 +34,7 @@ function AppInner() {
   const { pathname } = useLocation();
   // The new cinematic hero lives at / — it ships its own nav so we hide the global one
   const isHome = pathname === '/';
+  const isAdminRoute = pathname.startsWith('/admin');
 
   // Instant scrolling on the cinematic hero so scroll-linked zoom isn't eased by CSS
   useEffect(() => {
@@ -48,8 +52,8 @@ function AppInner() {
   return (
     <div className="w-full overflow-x-clip bg-white font-body text-ink transition-colors duration-300 dark:bg-ink dark:text-white">
       <ScrollToTop />
-      <Loader />
-      {!isHome && <Navbar />}
+      {!isAdminRoute && <Loader />}
+      {!isHome && !isAdminRoute && <Navbar />}
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<NewHeroPage />} />
@@ -62,10 +66,19 @@ function AppInner() {
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/:id" element={<ArticlePage />} />
           <Route path="/contact" element={<ContactPage />} />
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route
+            path="/admin/*"
+            element={
+              <AdminGuard>
+                <AdminDashboard />
+              </AdminGuard>
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-      <Footer />
+      {!isAdminRoute && <Footer />}
     </div>
   );
 }

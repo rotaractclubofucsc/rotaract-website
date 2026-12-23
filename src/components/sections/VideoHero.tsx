@@ -40,10 +40,8 @@ export function VideoHero() {
 
   const overlayOpacity = useTransform(scrollY, [0, 550], [0.18, 0.82]);
 
-  // Filter out Blog from navigation
-  const heroNavLinks = NAV_LINKS.filter(
-    (link) => link.href !== '/blog' && link.label.toLowerCase() !== 'blog'
-  );
+  // Include all NAV_LINKS so Blog is in navigation
+  const heroNavLinks = NAV_LINKS;
   const mobileMenuItems = heroNavLinks.map((link) => ({
     label: link.label,
     ariaLabel: `Go to ${link.label}`,
@@ -130,10 +128,7 @@ export function VideoHero() {
                       type="button"
                       onClick={() => setAvenuesOpen((open) => !open)}
                       aria-expanded={avenuesOpen}
-                      className="inline-flex items-center gap-1.5 font-cormorant text-base uppercase tracking-[0.2em] text-white/90 transition-colors duration-200"
-                      style={{ transition: 'color 0.2s ease' }}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = 'rgb(197, 160, 71)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = '')}
+                      className="inline-flex items-center gap-1.5 font-cormorant text-base uppercase tracking-[0.2em] text-white/90 transition-colors duration-200 hover:text-[#C5A047]"
                     >
                       <span>{link.label}</span>
                       <ChevronDown
@@ -176,10 +171,7 @@ export function VideoHero() {
                 <li key={link.href}>
                   <Link
                     to={link.href}
-                    className="transition-colors duration-200"
-                    style={{ transition: 'color 0.2s ease' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = 'rgb(197, 160, 71)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = '')}
+                    className="transition-colors duration-200 text-white/90 hover:text-[#C5A047]"
                   >
                     {link.label}
                   </Link>

@@ -38,9 +38,28 @@ export function Blog() {
   };
 
   return (
-    <section id="blog" className="grainy-cream-bg relative w-full overflow-hidden px-4 py-10 text-ink sm:px-6 md:py-16">
+    <section id="blog" className="grainy-cream-bg relative w-full overflow-hidden px-4 py-12 text-ink sm:px-6 md:py-20">
       <div className="pointer-events-none absolute -right-40 top-1/4 h-[30rem] w-[30rem] rounded-full bg-gold/10 blur-3xl" />
       <div className="pointer-events-none absolute -left-48 bottom-0 h-[24rem] w-[24rem] rounded-full bg-gold/5 blur-3xl" />
+
+      {/* Section Header */}
+      <div className="relative z-10 mx-auto mb-10 flex max-w-7xl flex-col justify-between gap-4 px-2 sm:flex-row sm:items-end">
+        <div>
+          <p className="font-grotesk text-xs font-bold uppercase tracking-[0.2em] text-[#0A2472] dark:text-[#C5A047]">
+            The Rotaract Gazette
+          </p>
+          <h2 className="mt-2 font-cormorant text-4xl font-light uppercase tracking-[0.04em] text-ink sm:text-5xl">
+            Voices of Change & Fellowship.
+          </h2>
+        </div>
+        <Link
+          to="/blog"
+          className="inline-flex items-center gap-2 rounded-full border border-[#0A2472] bg-[#0A2472] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-transparent hover:text-[#0A2472]"
+        >
+          Explore All Stories <ArrowUpRight className="h-4 w-4" />
+        </Link>
+      </div>
+
       <div
         className="relative z-10 mx-auto flex min-h-[680px] max-w-7xl flex-col overflow-hidden rounded-[2.5rem] border border-gold/20 bg-ink/90 backdrop-blur-xl lg:h-[680px] lg:flex-row lg:rounded-[4rem]"
         onMouseEnter={() => setIsPaused(true)}

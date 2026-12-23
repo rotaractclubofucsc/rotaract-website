@@ -18,8 +18,9 @@ export const NAV_LINKS = [
   { label: 'Projects', href: '/projects' },
   { label: 'Leadership', href: '/board' },
   { label: 'Gallery', href: '/gallery' },
-  { label: 'Contact', href: '/contact' },
-  { label: 'Blog', href: '/blog' }];
+  { label: 'Blog', href: '/blog' },
+  { label: 'Contact', href: '/contact' }
+];
 
 
 export interface Stat {

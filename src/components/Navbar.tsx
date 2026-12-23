@@ -30,10 +30,8 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Filter out Blog from navigation to match home page
-  const heroNavLinks = NAV_LINKS.filter(
-    (link) => link.href !== '/blog' && link.label.toLowerCase() !== 'blog'
-  );
+  // Include all NAV_LINKS so Blog is accessible across the site
+  const heroNavLinks = NAV_LINKS;
   const mobileMenuItems = heroNavLinks.map((link) => ({
     label: link.label,
     ariaLabel: `Go to ${link.label}`,
@@ -65,6 +63,7 @@ export function Navbar() {
           <ul className="flex items-center gap-8 font-cormorant text-base tracking-[0.2em] uppercase text-white/90">
             {heroNavLinks.map((link) => {
               const isAvenues = link.label.toLowerCase() === 'avenues';
+              const isAvenuesActive = pathname.startsWith('/avenues');
 
               if (isAvenues) {
                 return (
@@ -78,10 +77,9 @@ export function Navbar() {
                       type="button"
                       onClick={() => setAvenuesOpen((open) => !open)}
                       aria-expanded={avenuesOpen}
-                      className="inline-flex items-center gap-1.5 font-cormorant text-base uppercase tracking-[0.2em] text-white/90 transition-colors duration-200"
-                      style={{ transition: 'color 0.2s ease' }}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = 'rgb(197, 160, 71)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = '')}
+                      className={`inline-flex items-center gap-1.5 font-cormorant text-base uppercase tracking-[0.2em] transition-colors duration-200 hover:text-[#C5A047] ${
+                        isAvenuesActive || avenuesOpen ? 'text-[#C5A047]' : 'text-white/90'
+                      }`}
                     >
                       <span>{link.label}</span>
                       <ChevronDown
@@ -130,14 +128,18 @@ export function Navbar() {
                 );
               }
 
+              const isActive =
+                link.href === '/'
+                  ? pathname === '/'
+                  : pathname === link.href || pathname.startsWith(`${link.href}/`);
+
               return (
                 <li key={link.href}>
                   <Link
                     to={link.href}
-                    className="transition-colors duration-200"
-                    style={{ transition: 'color 0.2s ease' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = 'rgb(197, 160, 71)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = '')}
+                    className={`transition-colors duration-200 hover:text-[#C5A047] ${
+                      isActive ? 'text-[#C5A047]' : 'text-white/90'
+                    }`}
                   >
                     {link.label}
                   </Link>
