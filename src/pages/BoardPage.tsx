@@ -23,7 +23,7 @@ function Socials({ member }: { member: LeadershipMember }) {
 
 function MemberPortrait({ member, priority = false }: { member: LeadershipMember; priority?: boolean }) {
   return (
-    <article className="group text-center">
+    <article className="group flex h-full flex-col text-center">
       <div className="relative mx-auto flex aspect-[4/5] max-w-[200px] items-end justify-center overflow-hidden">
         <div aria-hidden="true" className="absolute bottom-[10%] h-[72%] w-[72%] rounded-full bg-[#C5A047] transition-transform duration-500 group-hover:scale-105" />
         <img
@@ -34,7 +34,7 @@ function MemberPortrait({ member, priority = false }: { member: LeadershipMember
           className="relative z-10 h-full w-full object-cover object-[center_18%] transition-transform duration-500 group-hover:scale-[1.03]"
         />
       </div>
-      <div className="mx-auto max-w-[280px] border-t border-ink/10 pt-5 dark:border-white/15">
+      <div className="mx-auto flex w-full max-w-[280px] flex-1 flex-col border-t border-ink/10 pt-5 dark:border-white/15">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#C5A047]">
           {member.avenue ? `${member.role} · ${member.avenue}` : member.role}
         </p>
@@ -45,7 +45,7 @@ function MemberPortrait({ member, priority = false }: { member: LeadershipMember
           “{member.quote}”
         </p>
         <p className="mt-3 text-sm leading-6 text-ink/55 dark:text-white/55">{member.bio}</p>
-        <div className="mt-5 flex items-center justify-center gap-3">
+        <div className="mt-auto flex items-center justify-center gap-3 pt-5">
           <Socials member={member} />
           <a
             href={`mailto:rotaractclubofucsc@gmail.com?subject=Message%20for%20${encodeURIComponent(member.name)}`}
@@ -108,7 +108,7 @@ export function BoardPage() {
             <p className="mt-5 leading-8 text-ink/60 dark:text-white/60">Twelve distinct perspectives, aligned around one belief: young people can build the kind of change they want to see.</p>
           </Reveal>
           <div className="grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {excoMembers.map((member, index) => <Reveal key={`${member.name}-${index}`} delay={index * 0.04}><MemberPortrait member={member} priority={index < 4} /></Reveal>)}
+            {excoMembers.map((member, index) => <Reveal key={`${member.name}-${index}`} delay={index * 0.04} className="h-full"><MemberPortrait member={member} priority={index < 4} /></Reveal>)}
           </div>
         </div>
       </section>
@@ -121,7 +121,7 @@ export function BoardPage() {
             <p className="mt-5 leading-8 text-white/60">Each director stewards an avenue of service, turning shared intentions into work people can feel.</p>
           </Reveal>
           <div className="grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {directorMembers.map((member, index) => <Reveal key={`${member.name}-${member.avenue}-${index}`} delay={index * 0.04}><MemberPortrait member={member} priority={index < 3} /></Reveal>)}
+            {directorMembers.map((member, index) => <Reveal key={`${member.name}-${member.avenue}-${index}`} delay={index * 0.04} className="h-full"><MemberPortrait member={member} priority={index < 3} /></Reveal>)}
           </div>
         </div>
       </section>

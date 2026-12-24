@@ -389,25 +389,24 @@ export function BlogPage() {
       )}
 
       {/* ── ARTICLES GRID & SIDEBAR SECTION ────────────────────────── */}
-      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-20 md:grid-cols-[1fr_320px] md:py-24">
-        {/* Left: Article Cards Grid */}
-        <div>
-          <Reveal className="mb-8 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-            <div>
-              <p className="font-grotesk text-xs font-bold uppercase tracking-[0.2em] text-[#0A2472] dark:text-[#C5A047]">
-                The Rotaract Archive
-              </p>
-              <h2 className="mt-2 font-cormorant text-4xl font-light uppercase tracking-[0.04em] text-ink dark:text-white">
-                {filters.category === 'All Stories' ? 'Fresh Dispatches.' : `${filters.category} Stories.`}
-              </h2>
-            </div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink/50 dark:text-white/50">
-              Showing {filteredArticles.length} of {articles.length} Stories
-            </span>
-          </Reveal>
+      <section className="mx-auto max-w-6xl px-6 py-20 md:py-24">
+        <Reveal className="mb-8 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+          <div>
+            <p className="font-grotesk text-xs font-bold uppercase tracking-[0.2em] text-[#0A2472] dark:text-[#C5A047]">
+              The Rotaract Archive
+            </p>
+            <h2 className="mt-2 font-cormorant text-4xl font-light uppercase tracking-[0.04em] text-ink dark:text-white">
+              {filters.category === 'All Stories' ? 'Fresh Dispatches.' : `${filters.category} Stories.`}
+            </h2>
+          </div>
+          <span className="text-xs font-semibold uppercase tracking-wider text-ink/50 dark:text-white/50">
+            Showing {filteredArticles.length} of {articles.length} Stories
+          </span>
+        </Reveal>
 
+        <div>
           {filteredArticles.length > 0 ? (
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {filteredArticles.map((article, index) => (
                 <Reveal key={article.id} delay={index * 0.05}>
                   <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-black/5 bg-white shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl dark:border-white/10 dark:bg-[#120E15]">
@@ -497,11 +496,11 @@ export function BlogPage() {
           )}
         </div>
 
-        {/* Right: Sticky Sidebar */}
-        <aside className="space-y-6 md:sticky md:top-28 md:self-start">
+        {/* Bottom: Editorial Discovery Grid (Most Read, Browse by Avenue, The Rotaract Gazette) */}
+        <div className="mt-16 grid gap-6 md:grid-cols-3">
           {/* Most Read Box */}
-          <Reveal>
-            <div className="rounded-3xl border border-[#C5A047]/20 bg-[#0A0606] p-7 text-white shadow-xl">
+          <Reveal className="h-full">
+            <div className="flex h-full flex-col rounded-3xl border border-[#C5A047]/20 bg-[#0A0606] p-7 text-white shadow-xl">
               <div className="flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-[#C5A047]" />
                 <p className="font-grotesk text-xs font-bold uppercase tracking-[0.2em] text-[#C5A047]">
@@ -536,8 +535,8 @@ export function BlogPage() {
           </Reveal>
 
           {/* Browse by Avenue */}
-          <Reveal delay={0.06}>
-            <div className="rounded-3xl border border-ink/10 bg-white p-7 shadow-soft dark:border-white/10 dark:bg-[#120E15]">
+          <Reveal delay={0.06} className="h-full">
+            <div className="flex h-full flex-col rounded-3xl border border-ink/10 bg-white p-7 shadow-soft dark:border-white/10 dark:bg-[#120E15]">
               <p className="font-grotesk text-xs font-bold uppercase tracking-[0.2em] text-[#0A2472] dark:text-[#C5A047]">
                 Browse by Avenue
               </p>
@@ -588,25 +587,27 @@ export function BlogPage() {
           </Reveal>
 
           {/* Journal Mission Card */}
-          <Reveal delay={0.12}>
-            <div className="rounded-3xl border border-[#C5A047]/20 bg-gradient-to-br from-[#0A2472]/15 to-[#C5A047]/10 p-7 backdrop-blur-md">
-              <Sparkles className="h-5 w-5 text-[#C5A047]" />
-              <h4 className="mt-3 font-cormorant text-xl font-light uppercase text-ink dark:text-white">
-                The Rotaract Gazette
-              </h4>
-              <p className="mt-2 text-xs leading-relaxed text-ink/70 dark:text-white/70">
-                An open publishing platform documenting student innovation, grassroots service, and
-                character-building milestones at the University of Colombo School of Computing.
-              </p>
+          <Reveal delay={0.12} className="h-full">
+            <div className="flex h-full flex-col justify-between rounded-3xl border border-[#C5A047]/20 bg-gradient-to-br from-[#0A2472]/15 to-[#C5A047]/10 p-7 backdrop-blur-md">
+              <div>
+                <Sparkles className="h-5 w-5 text-[#C5A047]" />
+                <h4 className="mt-3 font-cormorant text-xl font-light uppercase text-ink dark:text-white">
+                  The Rotaract Gazette
+                </h4>
+                <p className="mt-2 text-xs leading-relaxed text-ink/70 dark:text-white/70">
+                  An open publishing platform documenting student innovation, grassroots service, and
+                  character-building milestones at the University of Colombo School of Computing.
+                </p>
+              </div>
               <Link
                 to="/contact"
-                className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0A2472] transition hover:text-[#C5A047] dark:text-[#C5A047]"
+                className="mt-6 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0A2472] transition hover:text-[#C5A047] dark:text-[#C5A047]"
               >
                 Submit an Article Pitch <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
           </Reveal>
-        </aside>
+        </div>
       </section>
 
       {/* ── CALL TO ACTION / NEWSLETTER ────────────────────────────── */}
