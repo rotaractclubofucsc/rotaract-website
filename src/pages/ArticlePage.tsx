@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { getArticles, Article } from '../lib/blogData';
+import { getArticles, fetchArticlesFromSupabase, Article } from '../lib/blogData';
 import { Reveal } from '../components/ui/Reveal';
 import { SimpleArticleBody, renderInlineFormatting } from '../components/blog/SimpleArticleBody';
 
@@ -30,10 +30,18 @@ export function ArticlePage() {
   const [articlesList, setArticlesList] = useState<Article[]>(() => getArticles());
 
   useEffect(() => {
-    const syncArticles = () => setArticlesList(getArticles());
+    let active = true;
+    const syncArticles = () => {
+      setArticlesList(getArticles());
+      void fetchArticlesFromSupabase().then((rows) => {
+        if (active && rows) setArticlesList(rows.filter((item) => item.visibility !== 'private'));
+      });
+    };
+    syncArticles();
     window.addEventListener('storage', syncArticles);
     window.addEventListener('rotaract_articles_updated', syncArticles);
     return () => {
+      active = false;
       window.removeEventListener('storage', syncArticles);
       window.removeEventListener('rotaract_articles_updated', syncArticles);
     };

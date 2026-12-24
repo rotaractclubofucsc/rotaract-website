@@ -378,6 +378,29 @@ export const CLUB_MILESTONES = [
 { date: 'Aug 2025', title: 'The first welcome circle', text: '92 new and returning members met through a guided club-story experience.' },
 { date: 'Oct 2025', title: 'Fellowship in motion', text: 'The first inter-batch sports night brought six teams and one unforgettable final together.' }];
 
+export async function fetchProjectsFromSupabase(): Promise<ProjectCatalogItem[] | null> {
+  const { fetchSupabaseRows } = await import('./supabase');
+  const rows = await fetchSupabaseRows('projects');
+  if (!rows.length) return null;
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    title: String(row.name || ''),
+    avenue: String(row.avenue || ''),
+    date: String(row.date || ''),
+    description: String(row.description || ''),
+    image: String(row.image_url || ''),
+    status: row.status === 'Ongoing' ? 'Ongoing' : 'Completed',
+    category: String(row.category || 'Community Aid'),
+    year: String(row.year || ''),
+    collaboration: row.collaboration ? String(row.collaboration) : undefined,
+    volunteers: Number(row.volunteers || 0),
+    photos: Number(row.photos_count || 0),
+    likes: 0,
+    visibility: 'public'
+  }));
+}
+
 export function getProjects(includePrivate = false): ProjectCatalogItem[] {
   let list = PROJECT_CATALOG;
   if (typeof window !== 'undefined') {

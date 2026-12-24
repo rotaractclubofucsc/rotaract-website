@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowDown as ArrowDownIcon, Facebook as FacebookIcon, Instagram as InstagramIcon, Linkedin as LinkedinIcon, Mail as MailIcon, Sparkles as SparklesIcon } from 'lucide-react';
 import { Reveal } from '../components/ui/Reveal';
-import { getLeadershipMembers, LEADERSHIP_VALUES, type LeadershipMember } from '../lib/leadershipData';
+import { getLeadershipMembers, fetchLeadershipFromSupabase, LEADERSHIP_VALUES, type LeadershipMember } from '../lib/leadershipData';
 
 const LEADERSHIP_HERO_IMAGE = '/assets/avenues/club_services.png';
 
@@ -64,10 +64,18 @@ export function BoardPage() {
   const [members, setMembers] = useState<LeadershipMember[]>(() => getLeadershipMembers());
 
   useEffect(() => {
-    const sync = () => setMembers(getLeadershipMembers());
+    let active = true;
+    const sync = () => {
+      setMembers(getLeadershipMembers());
+      void fetchLeadershipFromSupabase().then((rows) => {
+        if (active && rows) setMembers(rows);
+      });
+    };
+    sync();
     window.addEventListener('storage', sync);
     window.addEventListener('rotaract_leadership_updated', sync);
     return () => {
+      active = false;
       window.removeEventListener('storage', sync);
       window.removeEventListener('rotaract_leadership_updated', sync);
     };

@@ -126,6 +126,29 @@ export const SOCIAL_POSTS = [
   { platform: 'LinkedIn', handle: 'Rotaract UCSC', image: images.workshop, href: 'https://www.linkedin.com/', label: 'Building skills that turn shared ideas into real impact.' }
 ];
 
+export async function fetchGalleryPhotosFromSupabase(): Promise<GalleryPhoto[] | null> {
+  const { fetchSupabaseRows } = await import('./supabase');
+  const rows = await fetchSupabaseRows('gallery_photos');
+  if (!rows.length) return null;
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    image: String(row.image_url || ''),
+    event: String(row.event_name || row.album || 'Gallery Event'),
+    date: '',
+    year: String(row.year || ''),
+    avenue: String(row.avenue || ''),
+    album: String(row.album || 'Gallery'),
+    project: String(row.event_name || ''),
+    tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
+    caption: String(row.caption || ''),
+    photographer: 'Rotaract Media',
+    aspect: 'landscape' as GalleryAspect,
+    views: Number(row.views || 0),
+    photoCount: 1
+  }));
+}
+
 export function getGalleryAlbums(includePrivate = false): GalleryAlbum[] {
   let list = GALLERY_ALBUMS;
   if (typeof window !== 'undefined') {

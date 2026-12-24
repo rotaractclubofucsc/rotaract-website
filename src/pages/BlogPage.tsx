@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { getArticles, BLOG_CATEGORIES, Article } from '../lib/blogData';
+import { getArticles, fetchArticlesFromSupabase, BLOG_CATEGORIES, Article } from '../lib/blogData';
 import { Reveal } from '../components/ui/Reveal';
 
 type Filters = {
@@ -44,10 +44,18 @@ export function BlogPage() {
   const [articles, setArticles] = useState<Article[]>(() => getArticles());
 
   useEffect(() => {
-    const syncArticles = () => setArticles(getArticles());
+    let active = true;
+    const syncArticles = () => {
+      setArticles(getArticles());
+      void fetchArticlesFromSupabase().then((rows) => {
+        if (active && rows) setArticles(rows.filter((item) => item.visibility !== 'private'));
+      });
+    };
+    syncArticles();
     window.addEventListener('storage', syncArticles);
     window.addEventListener('rotaract_articles_updated', syncArticles);
     return () => {
+      active = false;
       window.removeEventListener('storage', syncArticles);
       window.removeEventListener('rotaract_articles_updated', syncArticles);
     };

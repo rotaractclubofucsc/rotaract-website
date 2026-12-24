@@ -9,7 +9,7 @@ import { PhotoLightbox } from '../components/gallery/PhotoLightbox';
 import { VideoModal } from '../components/gallery/VideoModal';
 import { Counter } from '../components/ui/Counter';
 import { Reveal } from '../components/ui/Reveal';
-import { getGalleryAlbums, getGalleryPhotos, GALLERY_STATS, GALLERY_VIDEOS, SOCIAL_POSTS, type GalleryAlbum, type GalleryPhoto, type GalleryVideo } from '../lib/galleryData';
+import { getGalleryAlbums, getGalleryPhotos, fetchGalleryPhotosFromSupabase, GALLERY_STATS, GALLERY_VIDEOS, SOCIAL_POSTS, type GalleryAlbum, type GalleryPhoto, type GalleryVideo } from '../lib/galleryData';
 
 const initialFilters: GalleryFilterValues = { query: '', event: 'all', avenue: 'all', year: 'all', album: 'all', project: 'all', tag: 'all', sort: 'Latest' };
 const quickTags = ['Community Service', 'Club Service', 'International Service', 'Professional Development', 'Finance', 'Public Relations', 'Sports & Recreational', 'Digital Services', 'Installation Ceremony', 'Fellowship', 'Conference', 'Workshop', 'Celebration'];
@@ -29,13 +29,19 @@ export function GalleryPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const sync = () => {
       setAlbums(getGalleryAlbums());
       setAllPhotos(getGalleryPhotos());
+      void fetchGalleryPhotosFromSupabase().then((rows) => {
+        if (active && rows) setAllPhotos(rows);
+      });
     };
+    sync();
     window.addEventListener('storage', sync);
     window.addEventListener('rotaract_gallery_updated', sync);
     return () => {
+      active = false;
       window.removeEventListener('storage', sync);
       window.removeEventListener('rotaract_gallery_updated', sync);
     };

@@ -266,6 +266,27 @@ export const LEADERSHIP_MILESTONES = [
   { date: 'Dec 2025', title: 'First 100 days', text: 'Four signature initiatives prove how far coordinated care can travel.' },
   { date: 'May 2026', title: 'Annual Showcase', text: 'The team celebrates the stories, partnerships and lives behind a year of impact.' }];
 
+export async function fetchLeadershipFromSupabase(): Promise<LeadershipMember[] | null> {
+  const { fetchSupabaseRows } = await import('./supabase');
+  const rows = await fetchSupabaseRows('leadership_members');
+  if (!rows.length) return null;
+
+  return rows
+    .slice()
+    .sort((a, b) => Number(a.order_index || 0) - Number(b.order_index || 0))
+    .map((row) => ({
+      id: String(row.id),
+      name: String(row.name || ''),
+      role: String(row.role || ''),
+      quote: String(row.quote || ''),
+      bio: String(row.bio || ''),
+      image: String(row.image_url || ''),
+      avenue: row.avenue ? String(row.avenue) : undefined,
+      committee: row.committee === 'directors' ? 'directors' : 'exco',
+      accent: 'navy'
+    }));
+}
+
 export function getLeadershipMembers(): LeadershipMember[] {
   const defaults: LeadershipMember[] = [
     ...EXECUTIVE_COMMITTEE.map((m) => ({ ...m, committee: 'exco' as const })),

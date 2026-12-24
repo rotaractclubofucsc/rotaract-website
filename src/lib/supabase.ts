@@ -14,6 +14,18 @@ export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey)
   : createClient('https://placeholder.supabase.co', 'placeholder-anon-key');
 
+export async function fetchSupabaseRows(table: string): Promise<Record<string, unknown>[]> {
+  if (!isSupabaseConfigured) return [];
+
+  const { data, error } = await supabase.from(table).select('*');
+  if (error) {
+    console.error(`Supabase fetch failed for ${table}:`, error.message);
+    return [];
+  }
+
+  return data || [];
+}
+
 /**
  * Converts an image File to a compressed base64 data URL so it persists
  * in localStorage when Supabase Storage is not configured.

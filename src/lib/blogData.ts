@@ -343,6 +343,41 @@ export const BLOG_CATEGORIES = [
   'International'
 ];
 
+export async function fetchArticlesFromSupabase(): Promise<Article[] | null> {
+  const { fetchSupabaseRows } = await import('./supabase');
+  const rows = await fetchSupabaseRows('articles');
+  if (!rows.length) return null;
+
+  return rows.map((row) => {
+    const sections = Array.isArray(row.sections) ? row.sections : [];
+    return {
+      id: String(row.id),
+      title: String(row.title || ''),
+      subtitle: row.subtitle ? String(row.subtitle) : undefined,
+      category: String(row.category || 'General'),
+      tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
+      readingTime: String(row.reading_time || '5 min read'),
+      excerpt: String(row.excerpt || ''),
+      author: String(row.author_name || ''),
+      authorDetails: {
+        name: String(row.author_name || ''),
+        role: String(row.author_role || ''),
+        avatar: String(row.author_avatar || ''),
+        bio: row.author_bio ? String(row.author_bio) : undefined
+      },
+      date: String(row.published_date || ''),
+      year: String(row.year || ''),
+      image: String(row.image_url || ''),
+      imageCaption: row.image_caption ? String(row.image_caption) : undefined,
+      popular: Number(row.popular_views || 0),
+      likes: Number(row.likes || 0),
+      visibility: row.status === 'private' ? 'private' : 'public',
+      sections: sections as ArticleSection[],
+      content: []
+    };
+  });
+}
+
 export function getArticles(includePrivate = false): Article[] {
   let list = ARTICLES;
   if (typeof window !== 'undefined') {

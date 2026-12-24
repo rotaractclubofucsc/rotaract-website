@@ -8,7 +8,7 @@ import {
   Users as UsersIcon
 } from 'lucide-react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { getProjects, type ProjectCatalogItem } from '../lib/impactData';
+import { getProjects, fetchProjectsFromSupabase, type ProjectCatalogItem } from '../lib/impactData';
 import { getGalleryAlbums } from '../lib/galleryData';
 import { Reveal } from '../components/ui/Reveal';
 
@@ -18,12 +18,20 @@ export function ProjectDetailPage() {
   const [albums, setAlbums] = useState(() => getGalleryAlbums());
 
   useEffect(() => {
-    const syncProjects = () => setCatalog(getProjects());
+    let active = true;
+    const syncProjects = () => {
+      setCatalog(getProjects());
+      void fetchProjectsFromSupabase().then((rows) => {
+        if (active && rows) setCatalog(rows.filter((item) => item.visibility !== 'private'));
+      });
+    };
     const syncGallery = () => setAlbums(getGalleryAlbums());
     window.addEventListener('storage', syncProjects);
     window.addEventListener('rotaract_projects_updated', syncProjects);
     window.addEventListener('rotaract_gallery_updated', syncGallery);
+    syncProjects();
     return () => {
+      active = false;
       window.removeEventListener('storage', syncProjects);
       window.removeEventListener('rotaract_projects_updated', syncProjects);
       window.removeEventListener('rotaract_gallery_updated', syncGallery);

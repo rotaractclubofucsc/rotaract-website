@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { ProjectDiscoveryCard } from '../components/impact/ProjectDiscoveryCard';
 import { ProjectFilterPanel, type ProjectFilters } from '../components/impact/ProjectFilterPanel';
 import { Reveal } from '../components/ui/Reveal';
-import { getProjects, type ProjectCatalogItem } from '../lib/impactData';
+import { getProjects, fetchProjectsFromSupabase, type ProjectCatalogItem } from '../lib/impactData';
 
 const initialFilters: ProjectFilters = { query: '', year: 'All years', avenue: 'All avenues', category: 'All categories', status: 'All status', collaboration: false, sort: 'Latest' };
 const PROJECTS_HERO_IMAGE = '/assets/avenues/professional_development.png';
@@ -14,10 +14,18 @@ export function ProjectsPage() {
   const [catalog, setCatalog] = useState<ProjectCatalogItem[]>(() => getProjects());
 
   useEffect(() => {
-    const sync = () => setCatalog(getProjects());
+    let active = true;
+    const sync = () => {
+      setCatalog(getProjects());
+      void fetchProjectsFromSupabase().then((rows) => {
+        if (active && rows) setCatalog(rows.filter((item) => item.visibility !== 'private'));
+      });
+    };
+    sync();
     window.addEventListener('storage', sync);
     window.addEventListener('rotaract_projects_updated', sync);
     return () => {
+      active = false;
       window.removeEventListener('storage', sync);
       window.removeEventListener('rotaract_projects_updated', sync);
     };
