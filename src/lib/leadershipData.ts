@@ -11,12 +11,14 @@ import {
   'lucide-react';
 
 export interface LeadershipMember {
+  id?: string;
   name: string;
   role: string;
   quote: string;
   bio: string;
   image: string;
   avenue?: string;
+  committee?: 'exco' | 'directors';
   accent: string;
 }
 
@@ -263,3 +265,26 @@ export const LEADERSHIP_MILESTONES = [
   { date: 'Sep 2025', title: 'Leadership Lab', text: 'Executive committee and directors align around club culture, goals and service.' },
   { date: 'Dec 2025', title: 'First 100 days', text: 'Four signature initiatives prove how far coordinated care can travel.' },
   { date: 'May 2026', title: 'Annual Showcase', text: 'The team celebrates the stories, partnerships and lives behind a year of impact.' }];
+
+export function getLeadershipMembers(): LeadershipMember[] {
+  const defaults: LeadershipMember[] = [
+    ...EXECUTIVE_COMMITTEE.map((m) => ({ ...m, committee: 'exco' as const })),
+    ...DIRECTORS.map((m) => ({ ...m, committee: 'directors' as const }))
+  ];
+  if (typeof window === 'undefined') return defaults;
+  try {
+    const saved = localStorage.getItem('rotaract_admin_leadership');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map((m: LeadershipMember) => ({
+          ...m,
+          committee: m.committee || (m.avenue ? 'directors' : 'exco')
+        }));
+      }
+    }
+  } catch {
+    // Fallback
+  }
+  return defaults;
+}

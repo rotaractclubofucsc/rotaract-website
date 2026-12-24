@@ -112,6 +112,9 @@ export function BlogEditorPanel({
   const [year, setYear] = useState(initialArticle?.year || String(new Date().getFullYear()));
   const [image, setImage] = useState(initialArticle?.image || '/assets/projects/achieve-beyond.jpg');
   const [imageCaption] = useState(initialArticle?.imageCaption || '');
+  const [visibility, setVisibility] = useState<'public' | 'private'>(
+    initialArticle?.visibility || 'public'
+  );
   const [body, setBody] = useState(initialArticle ? articleToBody(initialArticle) : '');
 
   // Author selection state
@@ -249,6 +252,7 @@ export function BlogEditorPanel({
       imageCaption: imageCaption.trim() || undefined,
       popular: initialArticle?.popular ?? 1,
       likes: initialArticle?.likes ?? 0,
+      visibility,
       body,
       content: body
         .split(/\n\s*\n/)
@@ -543,8 +547,44 @@ export function BlogEditorPanel({
                 Story Settings
               </p>
               <p className="mt-1 text-xs text-white/45">
-                Configure cover media, author, and metadata.
+                Configure visibility, cover media, author, and metadata.
               </p>
+            </div>
+
+            {/* VISIBILITY TOGGLE (PUBLIC / PRIVATE) */}
+            <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 p-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-white/85">
+                  Visibility
+                </p>
+                <p className="text-[11px] text-white/45">
+                  {visibility === 'public' ? 'Visible on public journal' : 'Hidden from public site'}
+                </p>
+              </div>
+              <div className="inline-flex rounded-xl border border-white/10 bg-black/40 p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setVisibility('public')}
+                  className={`rounded-lg px-2.5 py-1 font-bold uppercase transition ${
+                    visibility === 'public'
+                      ? 'bg-emerald-500 text-black'
+                      : 'text-white/55 hover:text-white'
+                  }`}
+                >
+                  Public
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisibility('private')}
+                  className={`rounded-lg px-2.5 py-1 font-bold uppercase transition ${
+                    visibility === 'private'
+                      ? 'bg-amber-400 text-black'
+                      : 'text-white/55 hover:text-white'
+                  }`}
+                >
+                  Private
+                </button>
+              </div>
             </div>
 
             {/* 1. COVER IMAGE UPLOAD */}

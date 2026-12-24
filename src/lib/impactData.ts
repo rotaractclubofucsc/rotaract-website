@@ -303,6 +303,12 @@ export interface ProjectCatalogItem {
   photos: number;
   likes: number;
   progress?: number;
+  visibility?: 'public' | 'private';
+  storyTitle?: string;
+  storyParagraphs?: string[];
+  objectives?: string[];
+  organisingTeam?: string;
+  galleryAlbumId?: string;
 }
 
 export const PROJECT_CATALOG: ProjectCatalogItem[] = [
@@ -371,3 +377,21 @@ export const CLUB_DIRECTORS = [
 export const CLUB_MILESTONES = [
 { date: 'Aug 2025', title: 'The first welcome circle', text: '92 new and returning members met through a guided club-story experience.' },
 { date: 'Oct 2025', title: 'Fellowship in motion', text: 'The first inter-batch sports night brought six teams and one unforgettable final together.' }];
+
+export function getProjects(includePrivate = false): ProjectCatalogItem[] {
+  let list = PROJECT_CATALOG;
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = localStorage.getItem('rotaract_admin_projects');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          list = parsed;
+        }
+      }
+    } catch {
+      // Fallback to static catalog
+    }
+  }
+  return includePrivate ? list : list.filter((item) => item.visibility !== 'private');
+}

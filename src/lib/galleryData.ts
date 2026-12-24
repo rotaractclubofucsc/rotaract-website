@@ -25,6 +25,8 @@ export interface GalleryAlbum {
   photos: number;
   description: string;
   image: string;
+  visibility?: 'public' | 'private';
+  linkedProjectId?: string;
 }
 
 export interface GalleryVideo {
@@ -123,3 +125,45 @@ export const SOCIAL_POSTS = [
   { platform: 'Facebook', handle: 'Rotaract UCSC', image: images.cleanup, href: 'https://www.facebook.com/', label: 'Small actions. A very big coastline to care for.' },
   { platform: 'LinkedIn', handle: 'Rotaract UCSC', image: images.workshop, href: 'https://www.linkedin.com/', label: 'Building skills that turn shared ideas into real impact.' }
 ];
+
+export function getGalleryAlbums(includePrivate = false): GalleryAlbum[] {
+  let list = GALLERY_ALBUMS;
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = localStorage.getItem('rotaract_admin_gallery_albums');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          list = parsed;
+        }
+      }
+    } catch {
+      // Fallback
+    }
+  }
+  return includePrivate ? list : list.filter((a) => a.visibility !== 'private');
+}
+
+export function getGalleryPhotos(includePrivateAlbums = false): GalleryPhoto[] {
+  let list = GALLERY_PHOTOS;
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = localStorage.getItem('rotaract_admin_gallery');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          list = parsed;
+        }
+      }
+    } catch {
+      // Fallback
+    }
+  }
+  if (includePrivateAlbums) return list;
+  const privateAlbumTitles = new Set(
+    getGalleryAlbums(true)
+      .filter((a) => a.visibility === 'private')
+      .map((a) => a.title.toLowerCase())
+  );
+  return list.filter((p) => !privateAlbumTitles.has(p.album.toLowerCase()));
+}
