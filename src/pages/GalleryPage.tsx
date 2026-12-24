@@ -1,5 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ArrowDown as ArrowDownIcon, ArrowRight as ArrowRightIcon, Facebook as FacebookIcon, Instagram as InstagramIcon, Linkedin as LinkedinIcon, Play as PlayIcon, Sparkles as SparklesIcon } from 'lucide-react';
 import { AlbumCard } from '../components/gallery/AlbumCard';
 import { GalleryFilters, type GalleryFilterValues } from '../components/gallery/GalleryFilters';
@@ -8,17 +9,46 @@ import { PhotoLightbox } from '../components/gallery/PhotoLightbox';
 import { VideoModal } from '../components/gallery/VideoModal';
 import { Counter } from '../components/ui/Counter';
 import { Reveal } from '../components/ui/Reveal';
-import { GALLERY_ALBUMS, GALLERY_PHOTOS, GALLERY_STATS, GALLERY_VIDEOS, SOCIAL_POSTS, type GalleryAlbum, type GalleryPhoto, type GalleryVideo } from '../lib/galleryData';
+import { getGalleryAlbums, getGalleryPhotos, GALLERY_STATS, GALLERY_VIDEOS, SOCIAL_POSTS, type GalleryAlbum, type GalleryPhoto, type GalleryVideo } from '../lib/galleryData';
 
 const initialFilters: GalleryFilterValues = { query: '', event: 'all', avenue: 'all', year: 'all', album: 'all', project: 'all', tag: 'all', sort: 'Latest' };
 const quickTags = ['Community Service', 'Club Service', 'International Service', 'Professional Development', 'Finance', 'Public Relations', 'Sports & Recreational', 'Digital Services', 'Installation Ceremony', 'Fellowship', 'Conference', 'Workshop', 'Celebration'];
 const GALLERY_HERO_IMAGE = '/assets/avenues/public_relations.png';
 
 export function GalleryPage() {
-  const [filters, setFilters] = useState(initialFilters);
+  const [searchParams] = useSearchParams();
+  const albumParam = searchParams.get('album');
+  const [filters, setFilters] = useState<GalleryFilterValues>(() => ({
+    ...initialFilters,
+    album: albumParam || 'all'
+  }));
+  const [albums, setAlbums] = useState<GalleryAlbum[]>(() => getGalleryAlbums());
+  const [allPhotos, setAllPhotos] = useState<GalleryPhoto[]>(() => getGalleryPhotos());
   const [activePhotoId, setActivePhotoId] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<GalleryVideo | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const sync = () => {
+      setAlbums(getGalleryAlbums());
+      setAllPhotos(getGalleryPhotos());
+    };
+    window.addEventListener('storage', sync);
+    window.addEventListener('rotaract_gallery_updated', sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('rotaract_gallery_updated', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (albumParam) {
+      setFilters({ ...initialFilters, album: albumParam });
+      setTimeout(() => {
+        document.getElementById('photo-collection')?.scrollIntoView({ behavior: 'smooth' });
+      }, 200);
+    }
+  }, [albumParam]);
 
   useEffect(() => {
     setIsLoading(true);
@@ -27,17 +57,17 @@ export function GalleryPage() {
   }, [filters]);
 
   const options = useMemo(() => ({
-    events: unique(GALLERY_PHOTOS.map((photo) => photo.event)),
-    avenues: unique(GALLERY_PHOTOS.map((photo) => photo.avenue)),
-    years: unique(GALLERY_PHOTOS.map((photo) => photo.year)),
-    albums: unique(GALLERY_PHOTOS.map((photo) => photo.album)),
-    projects: unique(GALLERY_PHOTOS.map((photo) => photo.project)),
+    events: unique(allPhotos.map((photo) => photo.event)),
+    avenues: unique(allPhotos.map((photo) => photo.avenue)),
+    years: unique(allPhotos.map((photo) => photo.year)),
+    albums: unique(allPhotos.map((photo) => photo.album)),
+    projects: unique(allPhotos.map((photo) => photo.project)),
     tags: quickTags
-  }), []);
+  }), [allPhotos]);
 
   const filteredPhotos = useMemo(() => {
     const query = filters.query.trim().toLowerCase();
-    const photos = GALLERY_PHOTOS.filter((photo) => {
+    const photos = allPhotos.filter((photo) => {
       const haystack = `${photo.event} ${photo.avenue} ${photo.album} ${photo.project} ${photo.tags.join(' ')} ${photo.caption}`.toLowerCase();
       return (!query || haystack.includes(query)) && (filters.event === 'all' || photo.event === filters.event) && (filters.avenue === 'all' || photo.avenue === filters.avenue) && (filters.year === 'all' || photo.year === filters.year) && (filters.album === 'all' || photo.album === filters.album) && (filters.project === 'all' || photo.project === filters.project) && (filters.tag === 'all' || photo.tags.includes(filters.tag) || photo.avenue === filters.tag);
     });
@@ -47,7 +77,7 @@ export function GalleryPage() {
       if (filters.sort === 'Recently Added') return first.id.localeCompare(second.id);
       return new Date(second.date).getTime() - new Date(first.date).getTime();
     });
-  }, [filters]);
+  }, [filters, allPhotos]);
 
   const activePhotoIndex = filteredPhotos.findIndex((photo) => photo.id === activePhotoId);
   const showNext = () => {if (filteredPhotos.length) setActivePhotoId(filteredPhotos[(activePhotoIndex + 1 + filteredPhotos.length) % filteredPhotos.length].id);};
@@ -70,7 +100,7 @@ export function GalleryPage() {
 
     <section id="photo-collection" className="scroll-mt-28 px-6 py-24 md:py-32"><div className="mx-auto max-w-6xl"><Reveal className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="font-mono text-xs font-bold uppercase tracking-[.2em] text-navy-500 dark:text-gold">The collection</p><h2 className="mt-3 font-cormorant text-4xl font-light uppercase tracking-[.06em] md:text-5xl">Every frame, a feeling.</h2></div><p className="font-mono text-xs uppercase tracking-[.12em] text-ink/50 dark:text-white/50">{isLoading ? 'Finding moments…' : `${filteredPhotos.length} photographs shown`}</p></Reveal><GalleryMasonry photos={filteredPhotos} isLoading={isLoading} onOpen={(photo: GalleryPhoto) => setActivePhotoId(photo.id)} onClear={() => setFilters(initialFilters)} /></div></section>
 
-    <section className="bg-ink px-6 py-24 text-white md:py-32"><div className="mx-auto max-w-6xl"><Reveal className="mb-12 flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><p className="font-grotesk text-sm font-bold uppercase tracking-[.2em] text-gold">Event albums</p><h2 className="mt-4 font-display text-4xl font-bold md:text-5xl">Stories worth returning to.</h2></div><p className="max-w-sm text-sm leading-7 text-white/60">A living archive of the people, work and celebrations that stay with us.</p></Reveal><div className="grid gap-6 md:grid-cols-3">{GALLERY_ALBUMS.slice(1).concat(GALLERY_ALBUMS[0]).map((album, index) => <Reveal key={album.id} delay={index * 0.08}><AlbumCard album={album} onOpen={openAlbum} /></Reveal>)}</div></div></section>
+    <section className="bg-ink px-6 py-24 text-white md:py-32"><div className="mx-auto max-w-6xl"><Reveal className="mb-12 flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><p className="font-grotesk text-sm font-bold uppercase tracking-[.2em] text-gold">Event albums</p><h2 className="mt-4 font-display text-4xl font-bold md:text-5xl">Stories worth returning to.</h2></div><p className="max-w-sm text-sm leading-7 text-white/60">A living archive of the people, work and celebrations that stay with us.</p></Reveal><div className="grid gap-6 md:grid-cols-3">{albums.map((album, index) => <Reveal key={album.id} delay={index * 0.08}><AlbumCard album={album} onOpen={openAlbum} /></Reveal>)}</div></div></section>
 
     <section className="bg-white px-6 py-24 dark:bg-white/5 md:py-32"><div className="mx-auto max-w-6xl"><Reveal className="mb-12 flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><p className="font-grotesk text-sm font-bold uppercase tracking-[.2em] text-navy-500 dark:text-gold">Video highlights</p><h2 className="mt-4 font-display text-4xl font-bold md:text-5xl">Press play on the feeling.</h2></div><p className="max-w-sm text-sm leading-7 text-ink/60 dark:text-white/60">Short films from the moments that moved a room, a campus or a community.</p></Reveal><div className="grid gap-5 md:grid-cols-3">{GALLERY_VIDEOS.map((video, index) => <Reveal key={video.id} delay={index * 0.08}><button type="button" onClick={() => setActiveVideo(video)} className="group relative block aspect-[4/3] w-full overflow-hidden rounded-4xl bg-ink text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-gold"><img loading="lazy" src={video.image} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-ink/45" /><span className="absolute left-5 top-5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">{video.duration}</span><span className="absolute inset-0 flex items-center justify-center"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-gold text-ink shadow-lg transition group-hover:scale-110"><PlayIcon className="ml-0.5 h-5 w-5 fill-current" /></span></span><span className="absolute inset-x-5 bottom-5 font-display text-xl font-bold text-white">{video.title}</span></button></Reveal>)}</div></div></section>
 

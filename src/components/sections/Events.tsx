@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useInView, useScroll, useTransform } from 'framer-motion';
 import { MapPin, CalendarDays } from 'lucide-react';
-import { EVENTS, type EventItem } from '../../lib/data';
+import { getEvents, type EventItem } from '../../lib/data';
 
 /* ─────────────────────────────────────────────────────────────────────────
    Live countdown
@@ -230,8 +230,19 @@ function EventCard({ event, index }: { event: EventItem; index: number }) {
    Section
 ───────────────────────────────────────────────────────────────────────── */
 export function Events() {
+  const [events, setEvents] = useState<EventItem[]>(() => getEvents());
   /* Scroll-driven progress line */
   const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const sync = () => setEvents(getEvents());
+    window.addEventListener('storage', sync);
+    window.addEventListener('rotaract_events_updated', sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('rotaract_events_updated', sync);
+    };
+  }, []);
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start 0.8', 'end 0.5'],
@@ -281,7 +292,7 @@ export function Events() {
 
           {/* Items */}
           <div className="flex flex-col gap-12 sm:gap-16 md:gap-20">
-            {EVENTS.map((event, i) => (
+            {events.map((event, i) => (
               <TimelineItem key={event.id} event={event} index={i} />
             ))}
           </div>

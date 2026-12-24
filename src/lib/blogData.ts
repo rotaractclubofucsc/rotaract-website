@@ -51,6 +51,7 @@ export interface Article {
   imageCaption?: string;
   popular: number;
   likes: number;
+  visibility?: 'public' | 'private';
   body?: string;
   keyTakeaways?: string[];
   sections?: ArticleSection[];
@@ -342,18 +343,20 @@ export const BLOG_CATEGORIES = [
   'International'
 ];
 
-export function getArticles(): Article[] {
-  if (typeof window === 'undefined') return ARTICLES;
-  try {
-    const saved = localStorage.getItem('rotaract_admin_articles');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+export function getArticles(includePrivate = false): Article[] {
+  let list = ARTICLES;
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = localStorage.getItem('rotaract_admin_articles');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          list = parsed;
+        }
       }
+    } catch {
+      // Fallback to static articles if localStorage is malformed
     }
-  } catch {
-    // Fallback to static articles if localStorage is malformed
   }
-  return ARTICLES;
+  return includePrivate ? list : list.filter((item) => item.visibility !== 'private');
 }

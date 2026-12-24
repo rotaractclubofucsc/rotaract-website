@@ -1,7 +1,7 @@
+import { useEffect, useState } from 'react';
 import { ArrowDown as ArrowDownIcon, Facebook as FacebookIcon, Instagram as InstagramIcon, Linkedin as LinkedinIcon, Mail as MailIcon, Sparkles as SparklesIcon } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { Reveal } from '../components/ui/Reveal';
-import { DIRECTORS, EXECUTIVE_COMMITTEE, LEADERSHIP_VALUES, type LeadershipMember } from '../lib/leadershipData';
+import { getLeadershipMembers, LEADERSHIP_VALUES, type LeadershipMember } from '../lib/leadershipData';
 
 const LEADERSHIP_HERO_IMAGE = '/assets/avenues/club_services.png';
 
@@ -61,6 +61,21 @@ function MemberPortrait({ member, priority = false }: { member: LeadershipMember
 }
 
 export function BoardPage() {
+  const [members, setMembers] = useState<LeadershipMember[]>(() => getLeadershipMembers());
+
+  useEffect(() => {
+    const sync = () => setMembers(getLeadershipMembers());
+    window.addEventListener('storage', sync);
+    window.addEventListener('rotaract_leadership_updated', sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('rotaract_leadership_updated', sync);
+    };
+  }, []);
+
+  const excoMembers = members.filter((m) => m.committee !== 'directors');
+  const directorMembers = members.filter((m) => m.committee === 'directors');
+
   return (
     <main className="overflow-hidden bg-cream text-ink dark:bg-ink dark:text-white">
       <section className="relative isolate min-h-[720px] overflow-hidden px-6 pb-24 pt-28 md:min-h-[800px] md:pb-32 md:pt-44">
@@ -93,7 +108,7 @@ export function BoardPage() {
             <p className="mt-5 leading-8 text-ink/60 dark:text-white/60">Twelve distinct perspectives, aligned around one belief: young people can build the kind of change they want to see.</p>
           </Reveal>
           <div className="grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {EXECUTIVE_COMMITTEE.map((member, index) => <Reveal key={member.name} delay={index * 0.04}><MemberPortrait member={member} priority={index < 4} /></Reveal>)}
+            {excoMembers.map((member, index) => <Reveal key={`${member.name}-${index}`} delay={index * 0.04}><MemberPortrait member={member} priority={index < 4} /></Reveal>)}
           </div>
         </div>
       </section>
@@ -106,7 +121,7 @@ export function BoardPage() {
             <p className="mt-5 leading-8 text-white/60">Each director stewards an avenue of service, turning shared intentions into work people can feel.</p>
           </Reveal>
           <div className="grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {DIRECTORS.map((member, index) => <Reveal key={`${member.name}-${member.avenue}`} delay={index * 0.04}><MemberPortrait member={member} priority={index < 3} /></Reveal>)}
+            {directorMembers.map((member, index) => <Reveal key={`${member.name}-${member.avenue}-${index}`} delay={index * 0.04}><MemberPortrait member={member} priority={index < 3} /></Reveal>)}
           </div>
         </div>
       </section>

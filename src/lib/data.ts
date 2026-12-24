@@ -323,3 +323,19 @@ export const GALLERY = [
   { src: "/assets/gallery/NO_FUSION_0701_003.webp", tall: true },
   { src: "/assets/gallery/NO_FUSION_0723_033_(1).webp", tall: false }
 ];
+
+export function getEvents(): EventItem[] {
+  if (typeof window === 'undefined') return EVENTS;
+  try {
+    const saved = localStorage.getItem('rotaract_admin_events');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Fallback
+  }
+  return EVENTS;
+}

@@ -1,25 +1,37 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FolderHeart as FolderHeartIcon, Handshake as HandshakeIcon, Sparkles as SparklesIcon, UsersRound as UsersRoundIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ProjectDiscoveryCard } from '../components/impact/ProjectDiscoveryCard';
 import { ProjectFilterPanel, type ProjectFilters } from '../components/impact/ProjectFilterPanel';
 import { Reveal } from '../components/ui/Reveal';
-import { PROJECT_CATALOG } from '../lib/impactData';
+import { getProjects, type ProjectCatalogItem } from '../lib/impactData';
 
 const initialFilters: ProjectFilters = { query: '', year: 'All years', avenue: 'All avenues', category: 'All categories', status: 'All status', collaboration: false, sort: 'Latest' };
 const PROJECTS_HERO_IMAGE = '/assets/avenues/professional_development.png';
 
 export function ProjectsPage() {
   const [filters, setFilters] = useState<ProjectFilters>(initialFilters);
+  const [catalog, setCatalog] = useState<ProjectCatalogItem[]>(() => getProjects());
+
+  useEffect(() => {
+    const sync = () => setCatalog(getProjects());
+    window.addEventListener('storage', sync);
+    window.addEventListener('rotaract_projects_updated', sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('rotaract_projects_updated', sync);
+    };
+  }, []);
+
   const projects = useMemo(() => {
     const query = filters.query.toLowerCase().trim();
-    const filtered = PROJECT_CATALOG.filter((project) => (!query || `${project.title} ${project.description} ${project.avenue} ${project.category}`.toLowerCase().includes(query)) && (filters.year === 'All years' || project.year === filters.year) && (filters.avenue === 'All avenues' || project.avenue === filters.avenue) && (filters.category === 'All categories' || project.category === filters.category) && (filters.status === 'All status' || project.status === filters.status) && (!filters.collaboration || Boolean(project.collaboration)));
+    const filtered = catalog.filter((project) => (!query || `${project.title} ${project.description} ${project.avenue} ${project.category}`.toLowerCase().includes(query)) && (filters.year === 'All years' || project.year === filters.year) && (filters.avenue === 'All avenues' || project.avenue === filters.avenue) && (filters.category === 'All categories' || project.category === filters.category) && (filters.status === 'All status' || project.status === filters.status) && (!filters.collaboration || Boolean(project.collaboration)));
     return [...filtered].sort((a, b) => {
       if (filters.sort === 'Most Popular' || filters.sort === 'Most Viewed') return b.likes - a.likes;
       if (filters.sort === 'Oldest') return a.year.localeCompare(b.year);
       return b.year.localeCompare(a.year);
     });
-  }, [filters]);
+  }, [filters, catalog]);
 
   return (
     <main className="min-h-screen overflow-hidden bg-cream pb-24 text-ink dark:bg-ink dark:text-white">
