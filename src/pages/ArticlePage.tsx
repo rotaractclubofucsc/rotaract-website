@@ -20,17 +20,42 @@ import {
   getArticles,
   getCachedSupabaseArticles,
   fetchArticlesFromSupabase,
+  incrementArticleStat,
   Article
 } from '../lib/blogData';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { Reveal } from '../components/ui/Reveal';
 import { SimpleArticleBody, renderInlineFormatting } from '../components/blog/SimpleArticleBody';
 
+const USER_LIKED_KEY = 'rotaract_user_liked_articles';
+const USER_SAVED_KEY = 'rotaract_user_saved_articles';
+const SESSION_VIEWED_KEY = 'rotaract_viewed_articles';
+
+function readIdList(storage: Storage, key: string): string[] {
+  try {
+    const raw = storage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeIdList(storage: Storage, key: string, ids: string[]): void {
+  try {
+    storage.setItem(key, JSON.stringify(ids));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export function ArticlePage() {
   const { id } = useParams<{ id: string }>();
   const [copied, setCopied] = useState(false);
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
+  const [viewCount, setViewCount] = useState(0);
+  const [saveCount, setSaveCount] = useState(0);
   const [bookmarked, setBookmarked] = useState(false);
 
   const initialCached = isSupabaseConfigured ? getCachedSupabaseArticles() : getArticles();
@@ -81,15 +106,33 @@ export function ArticlePage() {
   const articleIndex = articlesList.findIndex((item) => item.id === id);
   const article: Article | undefined = articlesList[articleIndex];
 
-  // Set initial like count
+  // Sync visitor's like/save flags & counts; increment view count once per session
   useEffect(() => {
-    if (article) {
-      setLikeCount(article.likes);
-      setLiked(false);
-      setBookmarked(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!article) return;
+
+    const likedIds = readIdList(localStorage, USER_LIKED_KEY);
+    const savedIds = readIdList(localStorage, USER_SAVED_KEY);
+    setLiked(likedIds.includes(article.id));
+    setBookmarked(savedIds.includes(article.id));
+    setLikeCount(article.likes || 0);
+    setSaveCount(article.saves || 0);
+    setViewCount(article.popular || 0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const viewedIds = readIdList(sessionStorage, SESSION_VIEWED_KEY);
+    if (!viewedIds.includes(article.id)) {
+      writeIdList(sessionStorage, SESSION_VIEWED_KEY, [...viewedIds, article.id]);
+      setViewCount((prev) => prev + 1);
+      void incrementArticleStat(article.id, 'views', 1).then((updated) => {
+        if (updated) {
+          setViewCount(updated.popular);
+          setLikeCount(updated.likes);
+          setSaveCount(updated.saves);
+        }
+      });
     }
-  }, [id, article]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, article?.id]);
 
   // Scroll Progress Tracking for top progress bar
   const { scrollYProgress } = useScroll();
@@ -137,13 +180,45 @@ export function ArticlePage() {
   };
 
   const handleLike = () => {
-    if (!liked) {
-      setLiked(true);
-      setLikeCount((prev) => prev + 1);
-    } else {
-      setLiked(false);
-      setLikeCount((prev) => prev - 1);
-    }
+    if (!article) return;
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setLikeCount((prev) => Math.max(0, prev + (nextLiked ? 1 : -1)));
+
+    const currentIds = readIdList(localStorage, USER_LIKED_KEY);
+    const nextIds = nextLiked
+      ? Array.from(new Set([...currentIds, article.id]))
+      : currentIds.filter((item) => item !== article.id);
+    writeIdList(localStorage, USER_LIKED_KEY, nextIds);
+
+    void incrementArticleStat(article.id, 'likes', nextLiked ? 1 : -1).then((updated) => {
+      if (updated) {
+        setLikeCount(updated.likes);
+        setViewCount(updated.popular);
+        setSaveCount(updated.saves);
+      }
+    });
+  };
+
+  const handleSave = () => {
+    if (!article) return;
+    const nextSaved = !bookmarked;
+    setBookmarked(nextSaved);
+    setSaveCount((prev) => Math.max(0, prev + (nextSaved ? 1 : -1)));
+
+    const currentIds = readIdList(localStorage, USER_SAVED_KEY);
+    const nextIds = nextSaved
+      ? Array.from(new Set([...currentIds, article.id]))
+      : currentIds.filter((item) => item !== article.id);
+    writeIdList(localStorage, USER_SAVED_KEY, nextIds);
+
+    void incrementArticleStat(article.id, 'saves', nextSaved ? 1 : -1).then((updated) => {
+      if (updated) {
+        setSaveCount(updated.saves);
+        setViewCount(updated.popular);
+        setLikeCount(updated.likes);
+      }
+    });
   };
 
   return (
@@ -217,18 +292,26 @@ export function ArticlePage() {
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
-                  <Eye className="h-3.5 w-3.5 text-[#C5A047]" /> {article.popular} Reads
+                  <Eye className="h-3.5 w-3.5 text-[#C5A047]" /> {viewCount} Reads
+                </span>
+                <span>•</span>
+                <span className="flex items-center gap-1">
+                  <Heart className="h-3.5 w-3.5 text-[#C5A047]" /> {likeCount} Likes
+                </span>
+                <span>•</span>
+                <span className="flex items-center gap-1">
+                  <Bookmark className="h-3.5 w-3.5 text-[#C5A047]" /> {saveCount} Saves
                 </span>
               </div>
 
               {/* Grand Article Title */}
-              <h1 className="mt-6 font-cormorant text-4xl font-light uppercase leading-[1.08] tracking-[0.04em] text-white sm:text-5xl md:text-6xl">
+              <h1 className="mt-6 break-words [overflow-wrap:anywhere] font-cormorant text-4xl font-light uppercase leading-[1.08] tracking-[0.04em] text-white sm:text-5xl md:text-6xl">
                 {article.title}
               </h1>
 
               {/* Subtitle / Lede */}
               {article.subtitle && (
-                <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/75 sm:text-lg">
+                <p className="mt-5 max-w-2xl break-words [overflow-wrap:anywhere] text-base leading-relaxed text-white/75 sm:text-lg">
                   {article.subtitle}
                 </p>
               )}
@@ -269,18 +352,19 @@ export function ArticlePage() {
 
                   <button
                     type="button"
-                    onClick={() => setBookmarked(!bookmarked)}
-                    className={`rounded-full border p-2 backdrop-blur-md transition ${
+                    onClick={handleSave}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold uppercase tracking-wider backdrop-blur-md transition ${
                       bookmarked
                         ? 'border-[#C5A047] bg-[#C5A047]/20 text-[#C5A047]'
                         : 'border-white/20 bg-black/40 text-white/80 hover:border-white/40 hover:text-white'
                     }`}
-                    title={bookmarked ? 'Saved to bookmarks' : 'Bookmark this article'}
-                    aria-label="Bookmark"
+                    title={bookmarked ? 'Saved to bookmarks' : 'Save this article'}
+                    aria-label="Save article"
                   >
                     <Bookmark
-                      className={`h-4 w-4 ${bookmarked ? 'fill-[#C5A047]' : ''}`}
+                      className={`h-3.5 w-3.5 ${bookmarked ? 'fill-[#C5A047]' : ''}`}
                     />
+                    <span>{saveCount}</span>
                   </button>
 
                   <button
@@ -305,12 +389,12 @@ export function ArticlePage() {
         </section>
 
         {/* ── ARTICLE BODY ─────────────────────────────────────────── */}
-        <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
-          <div>
+        <section className="mx-auto max-w-3xl overflow-x-hidden px-6 py-16 md:py-24">
+          <div className="min-w-0">
             {/* Lead Paragraph */}
             {article.excerpt && (
               <Reveal delay={0.05}>
-                <p className="text-lg font-medium leading-relaxed text-ink/90 dark:text-white/90 sm:text-xl sm:leading-8">
+                <p className="break-words [overflow-wrap:anywhere] text-lg font-medium leading-relaxed text-ink/90 dark:text-white/90 sm:text-xl sm:leading-8">
                   {renderInlineFormatting(article.excerpt)}
                 </p>
               </Reveal>
@@ -373,7 +457,7 @@ export function ArticlePage() {
 
             {/* Social Feedback Bar */}
             <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-ink/10 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/5">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={handleLike}
@@ -384,7 +468,19 @@ export function ArticlePage() {
                   }`}
                 >
                   <Heart className={`h-4 w-4 ${liked ? 'fill-white' : ''}`} />
-                  <span>{liked ? 'Liked' : 'Applaud Article'} ({likeCount})</span>
+                  <span>{liked ? 'Liked' : 'Like'} ({likeCount})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition ${
+                    bookmarked
+                      ? 'bg-[#C5A047] text-black'
+                      : 'bg-black/5 text-ink hover:bg-[#C5A047]/20 hover:text-[#0A2472] dark:bg-white/10 dark:text-white dark:hover:text-[#C5A047]'
+                  }`}
+                >
+                  <Bookmark className={`h-4 w-4 ${bookmarked ? 'fill-black' : ''}`} />
+                  <span>{bookmarked ? 'Saved' : 'Save'} ({saveCount})</span>
                 </button>
               </div>
 

@@ -29,6 +29,48 @@ create table if not exists public.articles (
 
 alter table public.articles add column if not exists body text;
 alter table public.articles add column if not exists visibility text default 'public';
+alter table public.articles add column if not exists saves integer default 0;
+
+-- Atomic counter RPC so public visitors can safely increment/decrement
+-- article reads, likes, and saves without needing broad UPDATE permissions.
+create or replace function public.increment_article_stat(
+  p_article_id text,
+  p_field text,
+  p_delta integer default 1
+)
+returns table (popular_views integer, likes integer, saves integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_delta integer := case when p_delta < 0 then -1 else 1 end;
+begin
+  if p_field = 'views' then
+    return query
+    update public.articles a
+    set popular_views = greatest(0, coalesce(a.popular_views, 0) + v_delta)
+    where a.id = p_article_id
+    returning a.popular_views, a.likes, a.saves;
+  elsif p_field = 'likes' then
+    return query
+    update public.articles a
+    set likes = greatest(0, coalesce(a.likes, 0) + v_delta)
+    where a.id = p_article_id
+    returning a.popular_views, a.likes, a.saves;
+  elsif p_field = 'saves' then
+    return query
+    update public.articles a
+    set saves = greatest(0, coalesce(a.saves, 0) + v_delta)
+    where a.id = p_article_id
+    returning a.popular_views, a.likes, a.saves;
+  else
+    raise exception 'Invalid stat field: %', p_field;
+  end if;
+end;
+$$;
+
+grant execute on function public.increment_article_stat(text, text, integer) to anon, authenticated;
 
 -- 2. PROJECTS CATALOG
 create table if not exists public.projects (
