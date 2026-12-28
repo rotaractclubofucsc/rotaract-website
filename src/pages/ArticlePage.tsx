@@ -16,7 +16,13 @@ import {
 } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { getArticles, fetchArticlesFromSupabase, Article } from '../lib/blogData';
+import {
+  getArticles,
+  getCachedSupabaseArticles,
+  fetchArticlesFromSupabase,
+  Article
+} from '../lib/blogData';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { Reveal } from '../components/ui/Reveal';
 import { SimpleArticleBody, renderInlineFormatting } from '../components/blog/SimpleArticleBody';
 
@@ -27,14 +33,38 @@ export function ArticlePage() {
   const [likeCount, setLikeCount] = useState(0);
   const [bookmarked, setBookmarked] = useState(false);
 
-  const [articlesList, setArticlesList] = useState<Article[]>(() => getArticles());
+  const initialCached = isSupabaseConfigured ? getCachedSupabaseArticles() : getArticles();
+  const [articlesList, setArticlesList] = useState<Article[]>(() => initialCached ?? []);
+  const [isLoading, setIsLoading] = useState<boolean>(
+    () => isSupabaseConfigured && initialCached === null
+  );
 
   useEffect(() => {
     let active = true;
     const syncArticles = () => {
-      setArticlesList(getArticles());
+      if (!isSupabaseConfigured) {
+        setArticlesList(getArticles());
+        setIsLoading(false);
+        return;
+      }
+
+      const cached = getCachedSupabaseArticles();
+      const hasCachedMatch = Boolean(id && cached?.some((item) => item.id === id));
+      if (cached !== null && hasCachedMatch) {
+        setArticlesList(cached);
+        setIsLoading(false);
+      } else {
+        setIsLoading(true);
+      }
+
       void fetchArticlesFromSupabase().then((rows) => {
-        if (active && rows) setArticlesList(rows.filter((item) => item.visibility !== 'private'));
+        if (!active) return;
+        if (rows !== null) {
+          setArticlesList(rows.filter((item) => item.visibility !== 'private'));
+        } else {
+          setArticlesList(getArticles());
+        }
+        setIsLoading(false);
       });
     };
     syncArticles();
@@ -45,7 +75,7 @@ export function ArticlePage() {
       window.removeEventListener('storage', syncArticles);
       window.removeEventListener('rotaract_articles_updated', syncArticles);
     };
-  }, []);
+  }, [id]);
 
   // Find the requested article
   const articleIndex = articlesList.findIndex((item) => item.id === id);
@@ -69,7 +99,21 @@ export function ArticlePage() {
     restDelta: 0.001
   });
 
-  // If article not found, redirect to blog
+  // Wait for Supabase fetch before deciding the story doesn't exist
+  if (isLoading && !article) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#0A0606] text-white">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#C5A047]/25 border-t-[#C5A047]" />
+          <p className="font-grotesk text-xs font-bold uppercase tracking-[0.2em] text-[#C5A047]">
+            Loading story...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  // If article not found after loading, redirect to blog
   if (!article) {
     return <Navigate to="/blog" replace />;
   }

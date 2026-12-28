@@ -343,13 +343,29 @@ export const BLOG_CATEGORIES = [
   'International'
 ];
 
-export async function fetchArticlesFromSupabase(): Promise<Article[] | null> {
-  const { fetchSupabaseRows } = await import('./supabase');
-  const rows = await fetchSupabaseRows('articles');
-  if (!rows.length) return null;
+let cachedSupabaseArticles: Article[] | null = null;
 
-  return rows.map((row) => {
+export function getCachedSupabaseArticles(includePrivate = false): Article[] | null {
+  if (cachedSupabaseArticles === null) return null;
+  return includePrivate
+    ? cachedSupabaseArticles
+    : cachedSupabaseArticles.filter((item) => item.visibility !== 'private');
+}
+
+export function setCachedSupabaseArticles(list: Article[] | null): void {
+  cachedSupabaseArticles = list;
+}
+
+export async function fetchArticlesFromSupabase(): Promise<Article[] | null> {
+  const { fetchSupabaseTable } = await import('./supabase');
+  const rows = await fetchSupabaseTable('articles');
+  if (rows === null) return null;
+
+  const mapped: Article[] = rows.map((row) => {
     const sections = Array.isArray(row.sections) ? row.sections : [];
+    const body = row.body ? String(row.body) : undefined;
+    const isPrivate = row.visibility === 'private' || row.status === 'private';
+
     return {
       id: String(row.id),
       title: String(row.title || ''),
@@ -371,11 +387,20 @@ export async function fetchArticlesFromSupabase(): Promise<Article[] | null> {
       imageCaption: row.image_caption ? String(row.image_caption) : undefined,
       popular: Number(row.popular_views || 0),
       likes: Number(row.likes || 0),
-      visibility: row.status === 'private' ? 'private' : 'public',
+      visibility: isPrivate ? 'private' : 'public',
+      body,
       sections: sections as ArticleSection[],
-      content: []
+      content: body
+        ? body
+            .split(/\n\s*\n/)
+            .map((p) => p.trim())
+            .filter(Boolean)
+        : []
     };
   });
+
+  cachedSupabaseArticles = mapped;
+  return mapped;
 }
 
 export function getArticles(includePrivate = false): Article[] {

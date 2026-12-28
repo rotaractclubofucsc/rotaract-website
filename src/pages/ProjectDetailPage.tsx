@@ -8,21 +8,51 @@ import {
   Users as UsersIcon
 } from 'lucide-react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { getProjects, fetchProjectsFromSupabase, type ProjectCatalogItem } from '../lib/impactData';
+import {
+  getProjects,
+  getCachedSupabaseProjects,
+  fetchProjectsFromSupabase,
+  type ProjectCatalogItem
+} from '../lib/impactData';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { getGalleryAlbums } from '../lib/galleryData';
 import { Reveal } from '../components/ui/Reveal';
 
 export function ProjectDetailPage() {
   const { id } = useParams();
-  const [catalog, setCatalog] = useState<ProjectCatalogItem[]>(() => getProjects());
+  const initialCached = isSupabaseConfigured ? getCachedSupabaseProjects() : getProjects();
+  const [catalog, setCatalog] = useState<ProjectCatalogItem[]>(() => initialCached ?? []);
+  const [isLoading, setIsLoading] = useState<boolean>(
+    () => isSupabaseConfigured && initialCached === null
+  );
   const [albums, setAlbums] = useState(() => getGalleryAlbums());
 
   useEffect(() => {
     let active = true;
     const syncProjects = () => {
-      setCatalog(getProjects());
+      if (!isSupabaseConfigured) {
+        setCatalog(getProjects());
+        setIsLoading(false);
+        return;
+      }
+
+      const cached = getCachedSupabaseProjects();
+      const hasCachedMatch = Boolean(id && cached?.some((item) => item.id === id));
+      if (cached !== null && hasCachedMatch) {
+        setCatalog(cached);
+        setIsLoading(false);
+      } else {
+        setIsLoading(true);
+      }
+
       void fetchProjectsFromSupabase().then((rows) => {
-        if (active && rows) setCatalog(rows.filter((item) => item.visibility !== 'private'));
+        if (!active) return;
+        if (rows !== null) {
+          setCatalog(rows.filter((item) => item.visibility !== 'private'));
+        } else {
+          setCatalog(getProjects());
+        }
+        setIsLoading(false);
       });
     };
     const syncGallery = () => setAlbums(getGalleryAlbums());
@@ -36,9 +66,22 @@ export function ProjectDetailPage() {
       window.removeEventListener('rotaract_projects_updated', syncProjects);
       window.removeEventListener('rotaract_gallery_updated', syncGallery);
     };
-  }, []);
+  }, [id]);
 
   const project = catalog.find((item) => item.id === id);
+
+  if (isLoading && !project) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#0A0606] text-white">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#C5A047]/25 border-t-[#C5A047]" />
+          <p className="font-grotesk text-xs font-bold uppercase tracking-[0.2em] text-[#C5A047]">
+            Loading project...
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   if (!project) return <Navigate to="/projects" replace />;
 

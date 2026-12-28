@@ -21,9 +21,19 @@ import {
   Users,
   X
 } from 'lucide-react';
-import { ARTICLES, Article } from '../../lib/blogData';
+import {
+  ARTICLES,
+  Article,
+  fetchArticlesFromSupabase,
+  setCachedSupabaseArticles
+} from '../../lib/blogData';
 import { BlogEditorPanel, AuthorOption } from '../../components/admin/BlogEditorPanel';
-import { PROJECT_CATALOG, ProjectCatalogItem } from '../../lib/impactData';
+import {
+  PROJECT_CATALOG,
+  ProjectCatalogItem,
+  fetchProjectsFromSupabase,
+  setCachedSupabaseProjects
+} from '../../lib/impactData';
 import {
   DIRECTORS,
   EXECUTIVE_COMMITTEE,
@@ -73,6 +83,28 @@ export function AdminDashboard() {
     localStorage.setItem('rotaract_admin_articles', JSON.stringify(articles));
     window.dispatchEvent(new Event('rotaract_articles_updated'));
   }, [articles]);
+
+  // Hydrate articles & projects from Supabase on mount when configured
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let active = true;
+
+    void fetchArticlesFromSupabase().then((rows) => {
+      if (active && rows !== null && rows.length > 0) {
+        setArticles(rows);
+      }
+    });
+
+    void fetchProjectsFromSupabase().then((rows) => {
+      if (active && rows !== null && rows.length > 0) {
+        setProjects(rows);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // ── 2. PROJECTS STATE ────────────────────────────────────────────
   const [projects, setProjects] = useState<ProjectCatalogItem[]>(() => {
@@ -179,12 +211,20 @@ export function AdminDashboard() {
   };
 
   const handleSaveArticle = async (savedArticle: Article) => {
-    setArticles((prev) => [savedArticle, ...prev.filter((a) => a.id !== savedArticle.id)]);
+    const nextList = [savedArticle, ...articles.filter((a) => a.id !== savedArticle.id)];
+    setArticles(nextList);
+    setCachedSupabaseArticles(nextList);
     setIsBlogEditorOpen(false);
     setEditingArticle(null);
 
     if (isSupabaseConfigured) {
-      await supabase.from('articles').upsert({
+      const fallbackSections =
+        savedArticle.sections && savedArticle.sections.length > 0
+          ? savedArticle.sections
+          : savedArticle.body
+            ? [{ paragraphs: savedArticle.content }]
+            : [];
+      const legacyPayload = {
         id: savedArticle.id,
         title: savedArticle.title,
         subtitle: savedArticle.subtitle || null,
@@ -203,24 +243,63 @@ export function AdminDashboard() {
         popular_views: savedArticle.popular,
         likes: savedArticle.likes,
         status: savedArticle.visibility === 'private' ? 'private' : 'published',
-        sections: savedArticle.sections || []
+        sections: fallbackSections
+      };
+
+      const { error } = await supabase.from('articles').upsert({
+        ...legacyPayload,
+        body: savedArticle.body || null,
+        visibility: savedArticle.visibility || 'public'
       });
+
+      if (error) {
+        const { error: retryError } = await supabase.from('articles').upsert(legacyPayload);
+        if (retryError) {
+          console.error('Supabase article save failed:', retryError.message);
+        }
+      }
     }
   };
 
-  const toggleArticleVisibility = (id: string) => {
-    setArticles((prev) =>
-      prev.map((a) =>
-        a.id === id
-          ? { ...a, visibility: a.visibility === 'private' ? 'public' : 'private' }
-          : a
-      )
+  const toggleArticleVisibility = async (id: string) => {
+    const target = articles.find((a) => a.id === id);
+    if (!target) return;
+    const nextVisibility: 'public' | 'private' =
+      target.visibility === 'private' ? 'public' : 'private';
+    const nextStatus = nextVisibility === 'private' ? 'private' : 'published';
+
+    const nextList = articles.map((a) =>
+      a.id === id ? { ...a, visibility: nextVisibility } : a
     );
+    setArticles(nextList);
+    setCachedSupabaseArticles(nextList);
+
+    if (isSupabaseConfigured) {
+      const { error } = await supabase
+        .from('articles')
+        .update({
+          visibility: nextVisibility,
+          status: nextStatus
+        })
+        .eq('id', id);
+
+      if (error) {
+        const { error: retryError } = await supabase
+          .from('articles')
+          .update({ status: nextStatus })
+          .eq('id', id);
+        if (retryError) {
+          console.error('Supabase article visibility update failed:', retryError.message);
+        }
+      }
+    }
   };
 
   const handleDeleteArticle = async (id: string) => {
     if (confirm('Are you sure you want to delete this article?')) {
-      setArticles((prev) => prev.filter((a) => a.id !== id));
+      const nextList = articles.filter((a) => a.id !== id);
+      setArticles(nextList);
+      setCachedSupabaseArticles(nextList);
       if (isSupabaseConfigured) {
         await supabase.from('articles').delete().eq('id', id);
       }
@@ -347,14 +426,14 @@ export function AdminDashboard() {
       galleryAlbumId: projectForm.galleryAlbumId || undefined
     };
 
-    if (editingProjectId) {
-      setProjects((prev) => prev.map((p) => (p.id === id ? updatedProj : p)));
-    } else {
-      setProjects((prev) => [updatedProj, ...prev]);
-    }
+    const nextList = editingProjectId
+      ? projects.map((p) => (p.id === id ? updatedProj : p))
+      : [updatedProj, ...projects];
+    setProjects(nextList);
+    setCachedSupabaseProjects(nextList);
 
     if (isSupabaseConfigured) {
-      await supabase.from('projects').upsert({
+      const legacyPayload = {
         id: updatedProj.id,
         name: updatedProj.title,
         category: updatedProj.category,
@@ -367,25 +446,61 @@ export function AdminDashboard() {
         volunteers: String(updatedProj.volunteers),
         photos_count: String(updatedProj.photos),
         collaboration: updatedProj.collaboration || null
+      };
+
+      const { error } = await supabase.from('projects').upsert({
+        ...legacyPayload,
+        visibility: updatedProj.visibility || 'public',
+        likes: updatedProj.likes,
+        organising_team: updatedProj.organisingTeam || null,
+        story_title: updatedProj.storyTitle || null,
+        story_paragraphs: updatedProj.storyParagraphs || [],
+        objectives: updatedProj.objectives || [],
+        gallery_album_id: updatedProj.galleryAlbumId || null
       });
+
+      if (error) {
+        const { error: retryError } = await supabase.from('projects').upsert(legacyPayload);
+        if (retryError) {
+          console.error('Supabase project save failed:', retryError.message);
+        }
+      }
     }
 
     setShowProjectModal(false);
   };
 
-  const toggleProjectVisibility = (id: string) => {
-    setProjects((prev) =>
-      prev.map((p) =>
-        p.id === id
-          ? { ...p, visibility: p.visibility === 'private' ? 'public' : 'private' }
-          : p
-      )
+  const toggleProjectVisibility = async (id: string) => {
+    const target = projects.find((p) => p.id === id);
+    if (!target) return;
+    const nextVisibility: 'public' | 'private' =
+      target.visibility === 'private' ? 'public' : 'private';
+
+    const nextList = projects.map((p) =>
+      p.id === id ? { ...p, visibility: nextVisibility } : p
     );
+    setProjects(nextList);
+    setCachedSupabaseProjects(nextList);
+
+    if (isSupabaseConfigured) {
+      const { error } = await supabase
+        .from('projects')
+        .update({ visibility: nextVisibility })
+        .eq('id', id);
+      if (error) {
+        console.warn(
+          'Supabase project visibility update failed (run supabase-schema.sql migration to add the visibility column):',
+          error.message
+        );
+      }
+    }
   };
 
   const handleDeleteProject = async (id: string) => {
     if (confirm('Delete this project from the catalog?')) {
-      setProjects((prev) => prev.filter((p) => p.id !== id));
+      const nextList = projects.filter((p) => p.id !== id);
+      setProjects(nextList);
+      setCachedSupabaseProjects(nextList);
       if (isSupabaseConfigured) {
         await supabase.from('projects').delete().eq('id', id);
       }

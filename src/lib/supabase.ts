@@ -26,6 +26,27 @@ export async function fetchSupabaseRows(table: string): Promise<Record<string, u
   return data || [];
 }
 
+export async function fetchSupabaseTable(table: string): Promise<Record<string, unknown>[] | null> {
+  if (!isSupabaseConfigured) return null;
+
+  const ordered = await supabase
+    .from(table)
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (!ordered.error) {
+    return ordered.data || [];
+  }
+
+  const fallback = await supabase.from(table).select('*');
+  if (fallback.error) {
+    console.error(`Supabase fetch failed for ${table}:`, fallback.error.message);
+    return null;
+  }
+
+  return fallback.data || [];
+}
+
 /**
  * Converts an image File to a compressed base64 data URL so it persists
  * in localStorage when Supabase Storage is not configured.

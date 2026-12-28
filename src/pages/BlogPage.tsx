@@ -17,7 +17,14 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { getArticles, fetchArticlesFromSupabase, BLOG_CATEGORIES, Article } from '../lib/blogData';
+import {
+  getArticles,
+  getCachedSupabaseArticles,
+  fetchArticlesFromSupabase,
+  BLOG_CATEGORIES,
+  Article
+} from '../lib/blogData';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { Reveal } from '../components/ui/Reveal';
 
 type Filters = {
@@ -41,14 +48,35 @@ export function BlogPage() {
   const [subscribed, setSubscribed] = useState(false);
   const [emailInput, setEmailInput] = useState('');
 
-  const [articles, setArticles] = useState<Article[]>(() => getArticles());
+  const initialCached = isSupabaseConfigured ? getCachedSupabaseArticles() : getArticles();
+  const [articles, setArticles] = useState<Article[]>(() => initialCached ?? []);
+  const [isLoading, setIsLoading] = useState<boolean>(
+    () => isSupabaseConfigured && initialCached === null
+  );
 
   useEffect(() => {
     let active = true;
     const syncArticles = () => {
-      setArticles(getArticles());
+      if (!isSupabaseConfigured) {
+        setArticles(getArticles());
+        setIsLoading(false);
+        return;
+      }
+
+      const cached = getCachedSupabaseArticles();
+      if (cached !== null) {
+        setArticles(cached);
+        setIsLoading(false);
+      }
+
       void fetchArticlesFromSupabase().then((rows) => {
-        if (active && rows) setArticles(rows.filter((item) => item.visibility !== 'private'));
+        if (!active) return;
+        if (rows !== null) {
+          setArticles(rows.filter((item) => item.visibility !== 'private'));
+        } else {
+          setArticles(getArticles());
+        }
+        setIsLoading(false);
       });
     };
     syncArticles();
@@ -208,7 +236,7 @@ export function BlogPage() {
             className="mt-12 grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-3xl border border-white/15 bg-white/10 sm:grid-cols-4"
           >
             {[
-              { label: 'Published Stories', value: String(articles.length).padStart(2, '0'), icon: BookOpen },
+              { label: 'Published Stories', value: isLoading ? '…' : String(articles.length).padStart(2, '0'), icon: BookOpen },
               { label: 'Avenues Represented', value: '09', icon: Compass },
               { label: 'Volunteer Readers', value: '1.8k+', icon: Eye },
               { label: 'Student Contributors', value: '100%', icon: Sparkles }
@@ -319,7 +347,7 @@ export function BlogPage() {
       </section>
 
       {/* ── FEATURED EDITORIAL STORY ───────────────────────────────── */}
-      {!isFiltered && featured && (
+      {!isLoading && !isFiltered && featured && (
         <section className="mx-auto max-w-6xl px-6 pt-16">
           <Reveal>
             <div className="flex items-center gap-2">
@@ -413,7 +441,24 @@ export function BlogPage() {
         </Reveal>
 
         <div>
-          {filteredArticles.length > 0 ? (
+          {isLoading ? (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((skeleton) => (
+                <div
+                  key={skeleton}
+                  className="animate-pulse overflow-hidden rounded-3xl border border-black/5 bg-white shadow-soft dark:border-white/10 dark:bg-[#120E15]"
+                >
+                  <div className="aspect-[16/10] bg-black/10 dark:bg-white/10" />
+                  <div className="space-y-3 p-6">
+                    <div className="h-3 w-1/3 rounded bg-black/10 dark:bg-white/10" />
+                    <div className="h-6 w-4/5 rounded bg-black/10 dark:bg-white/10" />
+                    <div className="h-4 w-full rounded bg-black/10 dark:bg-white/10" />
+                    <div className="h-4 w-2/3 rounded bg-black/10 dark:bg-white/10" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredArticles.length > 0 ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {filteredArticles.map((article, index) => (
                 <Reveal key={article.id} delay={index * 0.05}>
