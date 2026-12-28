@@ -27,6 +27,9 @@ create table if not exists public.articles (
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
+alter table public.articles add column if not exists body text;
+alter table public.articles add column if not exists visibility text default 'public';
+
 -- 2. PROJECTS CATALOG
 create table if not exists public.projects (
   id text primary key,
@@ -43,6 +46,14 @@ create table if not exists public.projects (
   collaboration text,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
+
+alter table public.projects add column if not exists visibility text default 'public';
+alter table public.projects add column if not exists likes integer default 0;
+alter table public.projects add column if not exists organising_team text;
+alter table public.projects add column if not exists story_title text;
+alter table public.projects add column if not exists story_paragraphs text[] default array[]::text[];
+alter table public.projects add column if not exists objectives text[] default array[]::text[];
+alter table public.projects add column if not exists gallery_album_id text;
 
 -- 3. LEADERSHIP BOARD
 create table if not exists public.leadership_members (

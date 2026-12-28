@@ -378,12 +378,25 @@ export const CLUB_MILESTONES = [
 { date: 'Aug 2025', title: 'The first welcome circle', text: '92 new and returning members met through a guided club-story experience.' },
 { date: 'Oct 2025', title: 'Fellowship in motion', text: 'The first inter-batch sports night brought six teams and one unforgettable final together.' }];
 
-export async function fetchProjectsFromSupabase(): Promise<ProjectCatalogItem[] | null> {
-  const { fetchSupabaseRows } = await import('./supabase');
-  const rows = await fetchSupabaseRows('projects');
-  if (!rows.length) return null;
+let cachedSupabaseProjects: ProjectCatalogItem[] | null = null;
 
-  return rows.map((row) => ({
+export function getCachedSupabaseProjects(includePrivate = false): ProjectCatalogItem[] | null {
+  if (cachedSupabaseProjects === null) return null;
+  return includePrivate
+    ? cachedSupabaseProjects
+    : cachedSupabaseProjects.filter((item) => item.visibility !== 'private');
+}
+
+export function setCachedSupabaseProjects(list: ProjectCatalogItem[] | null): void {
+  cachedSupabaseProjects = list;
+}
+
+export async function fetchProjectsFromSupabase(): Promise<ProjectCatalogItem[] | null> {
+  const { fetchSupabaseTable } = await import('./supabase');
+  const rows = await fetchSupabaseTable('projects');
+  if (rows === null) return null;
+
+  const mapped: ProjectCatalogItem[] = rows.map((row) => ({
     id: String(row.id),
     title: String(row.name || ''),
     avenue: String(row.avenue || ''),
@@ -396,9 +409,17 @@ export async function fetchProjectsFromSupabase(): Promise<ProjectCatalogItem[] 
     collaboration: row.collaboration ? String(row.collaboration) : undefined,
     volunteers: Number(row.volunteers || 0),
     photos: Number(row.photos_count || 0),
-    likes: 0,
-    visibility: 'public'
+    likes: Number(row.likes || 0),
+    visibility: row.visibility === 'private' ? 'private' : 'public',
+    organisingTeam: row.organising_team ? String(row.organising_team) : undefined,
+    storyTitle: row.story_title ? String(row.story_title) : undefined,
+    storyParagraphs: Array.isArray(row.story_paragraphs) ? row.story_paragraphs.map(String) : undefined,
+    objectives: Array.isArray(row.objectives) ? row.objectives.map(String) : undefined,
+    galleryAlbumId: row.gallery_album_id ? String(row.gallery_album_id) : undefined
   }));
+
+  cachedSupabaseProjects = mapped;
+  return mapped;
 }
 
 export function getProjects(includePrivate = false): ProjectCatalogItem[] {
