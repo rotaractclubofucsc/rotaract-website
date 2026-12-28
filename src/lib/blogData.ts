@@ -51,6 +51,7 @@ export interface Article {
   imageCaption?: string;
   popular: number;
   likes: number;
+  saves?: number;
   visibility?: 'public' | 'private';
   body?: string;
   keyTakeaways?: string[];
@@ -387,6 +388,7 @@ export async function fetchArticlesFromSupabase(): Promise<Article[] | null> {
       imageCaption: row.image_caption ? String(row.image_caption) : undefined,
       popular: Number(row.popular_views || 0),
       likes: Number(row.likes || 0),
+      saves: Number(row.saves || 0),
       visibility: isPrivate ? 'private' : 'public',
       body,
       sections: sections as ArticleSection[],
@@ -419,4 +421,88 @@ export function getArticles(includePrivate = false): Article[] {
     }
   }
   return includePrivate ? list : list.filter((item) => item.visibility !== 'private');
+}
+
+export interface ArticleStats {
+  popular: number;
+  likes: number;
+  saves: number;
+}
+
+let hasWarnedStatRpc = false;
+
+export async function incrementArticleStat(
+  articleId: string,
+  field: 'views' | 'likes' | 'saves',
+  delta: 1 | -1
+): Promise<ArticleStats | null> {
+  const applyDelta = (item: Article): Article => {
+    if (item.id !== articleId) return item;
+    if (field === 'views') {
+      return { ...item, popular: Math.max(0, (item.popular || 0) + delta) };
+    }
+    if (field === 'likes') {
+      return { ...item, likes: Math.max(0, (item.likes || 0) + delta) };
+    }
+    return { ...item, saves: Math.max(0, (item.saves || 0) + delta) };
+  };
+
+  if (cachedSupabaseArticles !== null) {
+    cachedSupabaseArticles = cachedSupabaseArticles.map(applyDelta);
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = localStorage.getItem('rotaract_admin_articles');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const updated = parsed.map((item: Article) => applyDelta(item));
+          localStorage.setItem('rotaract_admin_articles', JSON.stringify(updated));
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    window.dispatchEvent(new Event('rotaract_articles_updated'));
+  }
+
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return null;
+
+  const { data, error } = await supabase.rpc('increment_article_stat', {
+    p_article_id: articleId,
+    p_field: field,
+    p_delta: delta
+  });
+
+  if (error) {
+    if (!hasWarnedStatRpc) {
+      hasWarnedStatRpc = true;
+      console.warn(
+        'Article stat sync RPC unavailable (run the saves column & increment_article_stat migration from supabase-schema.sql):',
+        error.message
+      );
+    }
+    return null;
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return null;
+
+  const stats: ArticleStats = {
+    popular: Number(row.popular_views || 0),
+    likes: Number(row.likes || 0),
+    saves: Number(row.saves || 0)
+  };
+
+  if (cachedSupabaseArticles !== null) {
+    cachedSupabaseArticles = cachedSupabaseArticles.map((item) =>
+      item.id === articleId
+        ? { ...item, popular: stats.popular, likes: stats.likes, saves: stats.saves }
+        : item
+    );
+  }
+
+  return stats;
 }

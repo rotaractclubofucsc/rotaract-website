@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
+  Bookmark,
   BookOpen,
   CalendarDays,
   ChevronRight,
@@ -9,6 +10,7 @@ import {
   Eye,
   FolderHeart,
   Globe,
+  Heart,
   Image as ImageIcon,
   LayoutDashboard,
   Lock,
@@ -249,7 +251,8 @@ export function AdminDashboard() {
       const { error } = await supabase.from('articles').upsert({
         ...legacyPayload,
         body: savedArticle.body || null,
-        visibility: savedArticle.visibility || 'public'
+        visibility: savedArticle.visibility || 'public',
+        saves: savedArticle.saves ?? 0
       });
 
       if (error) {
@@ -1009,6 +1012,41 @@ export function AdminDashboard() {
                 ))}
               </div>
 
+              <div className="rounded-3xl border border-white/10 bg-[#120E15] p-6">
+                <p className="font-grotesk text-xs font-bold uppercase tracking-[0.2em] text-[#C5A047]">
+                  Blog Engagement Snapshot
+                </p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                  <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-5 py-4">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wider text-white/50">Total Reads</p>
+                      <p className="mt-1 font-cormorant text-3xl font-light text-white">
+                        {articles.reduce((s, a) => s + (a.popular || 0), 0).toLocaleString()}
+                      </p>
+                    </div>
+                    <Eye className="h-5 w-5 text-[#C5A047]" />
+                  </div>
+                  <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-5 py-4">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wider text-white/50">Total Likes</p>
+                      <p className="mt-1 font-cormorant text-3xl font-light text-white">
+                        {articles.reduce((s, a) => s + (a.likes || 0), 0).toLocaleString()}
+                      </p>
+                    </div>
+                    <Heart className="h-5 w-5 text-red-400" />
+                  </div>
+                  <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-5 py-4">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wider text-white/50">Total Saves</p>
+                      <p className="mt-1 font-cormorant text-3xl font-light text-white">
+                        {articles.reduce((s, a) => s + (a.saves || 0), 0).toLocaleString()}
+                      </p>
+                    </div>
+                    <Bookmark className="h-5 w-5 text-[#C5A047]" />
+                  </div>
+                </div>
+              </div>
+
               <div className="rounded-3xl border border-[#C5A047]/30 bg-[#120E15] p-8">
                 <p className="font-grotesk text-xs font-bold uppercase tracking-[0.2em] text-[#C5A047]">
                   Quick Actions
@@ -1077,13 +1115,55 @@ export function AdminDashboard() {
                 </button>
               </div>
 
-              <div className="mt-8 overflow-x-auto rounded-3xl border border-white/10 bg-[#120E15]">
-                <table className="w-full min-w-[680px] text-left text-xs">
+              {/* Blog Analytics Bar */}
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  {
+                    label: 'Public / Private',
+                    value: `${articles.filter((a) => a.visibility !== 'private').length} / ${articles.filter((a) => a.visibility === 'private').length}`,
+                    icon: BookOpen
+                  },
+                  {
+                    label: 'Total Readers',
+                    value: articles.reduce((s, a) => s + (a.popular || 0), 0).toLocaleString(),
+                    icon: Eye
+                  },
+                  {
+                    label: 'Total Likes',
+                    value: articles.reduce((s, a) => s + (a.likes || 0), 0).toLocaleString(),
+                    icon: Heart
+                  },
+                  {
+                    label: 'Total Saves',
+                    value: articles.reduce((s, a) => s + (a.saves || 0), 0).toLocaleString(),
+                    icon: Bookmark
+                  }
+                ].map(({ label, value, icon: Icon }) => (
+                  <div
+                    key={label}
+                    className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#120E15] px-5 py-4"
+                  >
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+                        {label}
+                      </p>
+                      <p className="mt-1 font-cormorant text-3xl font-light text-white">{value}</p>
+                    </div>
+                    <div className="rounded-xl border border-[#C5A047]/30 bg-[#C5A047]/10 p-2.5 text-[#C5A047]">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-6 overflow-x-auto rounded-3xl border border-white/10 bg-[#120E15]">
+                <table className="w-full min-w-[780px] text-left text-xs">
                   <thead className="border-b border-white/10 bg-white/5 uppercase tracking-wider text-white/50">
                     <tr>
                       <th className="p-4 pl-6">Title</th>
                       <th className="p-4">Category</th>
                       <th className="p-4">Visibility</th>
+                      <th className="p-4">Stats (Reads / Likes / Saves)</th>
                       <th className="p-4">Author</th>
                       <th className="p-4">Date</th>
                       <th className="p-4 pr-6 text-right">Actions</th>
@@ -1133,6 +1213,22 @@ export function AdminDashboard() {
                                 </>
                               )}
                             </button>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-3 text-[11px] text-white/75">
+                              <span className="inline-flex items-center gap-1" title="Reads">
+                                <Eye className="h-3.5 w-3.5 text-[#C5A047]" />
+                                {item.popular || 0}
+                              </span>
+                              <span className="inline-flex items-center gap-1" title="Likes">
+                                <Heart className="h-3.5 w-3.5 text-red-400" />
+                                {item.likes || 0}
+                              </span>
+                              <span className="inline-flex items-center gap-1" title="Saves">
+                                <Bookmark className="h-3.5 w-3.5 text-[#C5A047]" />
+                                {item.saves || 0}
+                              </span>
+                            </div>
                           </td>
                           <td className="p-4 text-white/70">{item.author}</td>
                           <td className="p-4 text-white/50">{item.date}</td>

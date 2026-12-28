@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Bookmark,
   BookOpen,
   Calendar,
   Check,
   Clock3,
-  Compass,
   Eye,
   Heart,
   Mail,
@@ -88,6 +88,19 @@ export function BlogPage() {
       window.removeEventListener('rotaract_articles_updated', syncArticles);
     };
   }, []);
+
+  const totalReads = useMemo(
+    () => articles.reduce((sum, a) => sum + (a.popular || 0), 0),
+    [articles]
+  );
+  const totalLikes = useMemo(
+    () => articles.reduce((sum, a) => sum + (a.likes || 0), 0),
+    [articles]
+  );
+  const totalSaves = useMemo(
+    () => articles.reduce((sum, a) => sum + (a.saves || 0), 0),
+    [articles]
+  );
 
   // Collect all unique tags
   const allTags = useMemo(() => {
@@ -237,9 +250,9 @@ export function BlogPage() {
           >
             {[
               { label: 'Published Stories', value: isLoading ? '…' : String(articles.length).padStart(2, '0'), icon: BookOpen },
-              { label: 'Avenues Represented', value: '09', icon: Compass },
-              { label: 'Volunteer Readers', value: '1.8k+', icon: Eye },
-              { label: 'Student Contributors', value: '100%', icon: Sparkles }
+              { label: 'Total Reads', value: isLoading ? '…' : totalReads.toLocaleString(), icon: Eye },
+              { label: 'Total Likes', value: isLoading ? '…' : totalLikes.toLocaleString(), icon: Heart },
+              { label: 'Total Saves', value: isLoading ? '…' : totalSaves.toLocaleString(), icon: Bookmark }
             ].map(({ label, value, icon: Icon }) => (
               <div key={label} className="bg-black/45 p-5 backdrop-blur-md">
                 <Icon className="h-4 w-4 text-[#C5A047]" />
@@ -478,9 +491,17 @@ export function BlogPage() {
                       <span className="absolute left-4 top-4 rounded-full border border-black/10 bg-white/95 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0A2472] shadow-sm backdrop-blur-md dark:border-white/20 dark:bg-black/80 dark:text-[#C5A047]">
                         {article.category}
                       </span>
-                      <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-md">
-                        <Eye className="h-3 w-3 text-[#C5A047]" /> {article.popular}
-                      </span>
+                      <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-md">
+                        <span className="inline-flex items-center gap-1" title="Reads">
+                          <Eye className="h-3 w-3 text-[#C5A047]" /> {article.popular || 0}
+                        </span>
+                        <span className="inline-flex items-center gap-1" title="Likes">
+                          <Heart className="h-3 w-3 text-red-400" /> {article.likes || 0}
+                        </span>
+                        <span className="inline-flex items-center gap-1" title="Saves">
+                          <Bookmark className="h-3 w-3 text-[#C5A047]" /> {article.saves || 0}
+                        </span>
+                      </div>
                     </Link>
 
                     {/* Card Details */}
@@ -493,11 +514,11 @@ export function BlogPage() {
                         <span>{article.readingTime}</span>
                       </div>
 
-                      <h3 className="mt-3 font-cormorant text-2xl font-light uppercase leading-snug tracking-[0.03em] text-ink transition-colors duration-200 group-hover:text-[#0A2472] dark:text-white dark:group-hover:text-[#C5A047]">
+                      <h3 className="mt-3 break-words [overflow-wrap:anywhere] font-cormorant text-2xl font-light uppercase leading-snug tracking-[0.03em] text-ink transition-colors duration-200 group-hover:text-[#0A2472] dark:text-white dark:group-hover:text-[#C5A047]">
                         <Link to={`/blog/${article.id}`}>{article.title}</Link>
                       </h3>
 
-                      <p className="mt-2.5 flex-1 text-xs leading-relaxed text-ink/65 line-clamp-3 dark:text-white/65">
+                      <p className="mt-2.5 flex-1 break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-ink/65 line-clamp-3 dark:text-white/65">
                         {article.excerpt}
                       </p>
 
