@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { NAV_LINKS } from '../../lib/data';
@@ -9,10 +9,9 @@ import { StaggeredMenu } from '../StaggeredMenu';
 import DriftWall from './DriftWall';
 
 export function VideoHero() {
-  const heroContainerRef = useRef<HTMLDivElement>(null);
+  const heroVisibleZoneRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [videoLoaded, setVideoLoaded] = useState(false);
   const [portalOnCream, setPortalOnCream] = useState(false);
   const [avenuesOpen, setAvenuesOpen] = useState(false);
   const avenuesTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -32,7 +31,7 @@ export function VideoHero() {
   const { scrollY } = useScroll();
 
   // Scroll transforms: as user scrolls down, video blurs and overlay darkens
-  const blurAmount = useTransform(scrollY, [0, 550], [0, 22]);
+  const blurAmount = useTransform(scrollY, [0, 550], [0, 14]);
   const brightnessAmount = useTransform(scrollY, [0, 550], [92, 50]);
   const videoFilter = useTransform(
     [blurAmount, brightnessAmount],
@@ -41,6 +40,7 @@ export function VideoHero() {
   );
 
   const overlayOpacity = useTransform(scrollY, [0, 550], [0.18, 0.82]);
+  const bottomScrimOpacity = useTransform(scrollY, [0, 320], [1, 0]);
 
   // Include all NAV_LINKS so Blog is in navigation
   const heroNavLinks = NAV_LINKS;
@@ -58,9 +58,9 @@ export function VideoHero() {
       });
     }
 
-    const container = heroContainerRef.current;
+    const zone = heroVisibleZoneRef.current;
     const backdrop = backdropRef.current;
-    if (!container || !backdrop || typeof IntersectionObserver === 'undefined') return;
+    if (!zone || !backdrop || typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -75,30 +75,33 @@ export function VideoHero() {
           backdrop.style.visibility = 'hidden';
         }
       },
-      { rootMargin: '150px 0px 150px 0px' }
+      { rootMargin: '80px 0px 80px 0px' }
     );
 
-    observer.observe(container);
+    observer.observe(zone);
     return () => observer.disconnect();
   }, []);
 
   return (
-    <div ref={heroContainerRef} id="new-hero-container" className="relative w-full bg-black text-white">
+    <div id="new-hero-container" className="relative w-full bg-black text-white">
       {/* ── FIXED BACKGROUND VIDEO & PROGRESSIVE OVERLAYS ────────────────── */}
       <div ref={backdropRef} className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
         <motion.div className="h-full w-full" style={{ filter: videoFilter }}>
           <video
             ref={videoRef}
             src="/assets/video.mp4"
+            poster="/assets/video-poster.jpg"
             autoPlay
             muted
             loop
             playsInline
             preload="auto"
-            onLoadedData={() => setVideoLoaded(true)}
-            className={`h-full w-full object-cover transition-opacity duration-1000 ${
-              videoLoaded ? 'opacity-95' : 'opacity-40'
-            }`}
+            onCanPlay={() => {
+              videoRef.current?.play().catch(() => {
+                // Autoplay may be restricted until interaction
+              });
+            }}
+            className="h-full w-full object-cover opacity-95"
           />
         </motion.div>
 
@@ -112,6 +115,13 @@ export function VideoHero() {
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 z-10 h-40 bg-gradient-to-b from-black/85 via-black/40 to-transparent"
+        />
+
+        {/* Hero bottom gradient for initial title legibility; fades out seamlessly on scroll */}
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: bottomScrimOpacity }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-60 bg-gradient-to-t from-black/80 via-black/35 to-transparent sm:h-72"
         />
       </div>
 
@@ -219,26 +229,30 @@ export function VideoHero() {
         ]}
       />
 
-      {/* ── SECTION 1: HERO VIEWPORT ──────────────────────────────────────── */}
-      <section
-        id="hero-intro"
-        aria-label="Rotaract Club of UCSC Introduction"
-        className="relative z-20 flex min-h-screen w-full flex-col justify-end px-6 pb-2 sm:px-12 sm:pb-4 md:pb-6"
-      >
-        <div className="max-w-4xl">
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.2 }}
-            className="font-cormorant text-3xl font-light tracking-[0.09em] text-white sm:text-4xl md:text-5xl lg:text-[4.25rem] leading-[1.1] uppercase select-none"
-          >
-            Rotaract Club of<br />
-            <span style={{ color: 'rgb(197, 160, 71)' }} className="font-normal">
-              UCSC
-            </span>
-          </motion.h1>
-        </div>
-      </section>
+      <div ref={heroVisibleZoneRef}>
+        {/* ── SECTION 1: HERO VIEWPORT ──────────────────────────────────────── */}
+        <section
+          id="hero-intro"
+          aria-label="Rotaract Club of UCSC Introduction"
+          className="relative z-20 flex min-h-screen w-full flex-col justify-end px-6 pb-6 sm:px-12 sm:pb-8 md:pb-10"
+        >
+          <div className="relative z-10 max-w-4xl">
+            <motion.h1
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, delay: 0.2 }}
+              className="select-none font-cormorant text-3xl font-semibold uppercase leading-[1.1] tracking-[0.09em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.85),0_1px_4px_rgba(0,0,0,0.9)] sm:text-4xl md:text-5xl lg:text-[4.25rem]"
+            >
+              Rotaract Club of<br />
+              <span
+                style={{ color: '#DFBC5E' }}
+                className="font-bold [text-shadow:0_2px_20px_rgba(0,0,0,0.92),0_0_24px_rgba(197,160,71,0.3)]"
+              >
+                UCSC
+              </span>
+            </motion.h1>
+          </div>
+        </section>
 
 
       {/* ── SECTION 2: WHAT WE DO (Scroll-Down Placeholder Section) ───────── */}
@@ -297,6 +311,7 @@ export function VideoHero() {
           </div>
         </div>
       </section>
+      </div>
 
       {/* ── SECTION 3: RACUCSC ZOOM-THROUGH TRANSITION ───────────────────── */}
       <RacUcscPortalSection onCreamChange={setPortalOnCream} />
@@ -304,12 +319,39 @@ export function VideoHero() {
   );
 }
 
-const DRIFT_WALL_ITEMS = GALLERY_PHOTOS.slice(0, 8).map((photo) => ({
-  image: photo.image,
+const DRIFT_WALL_ITEMS = GALLERY_PHOTOS.slice(0, 8).map((photo, index) => ({
+  image: `/assets/gallery/drift/tile-${index + 1}.jpg`,
   title: photo.event,
 }));
 
-const DEFAULT_NOISE_SVG = `data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.85 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E`;
+const PORTAL_GLYPHS = ['R', 'A', 'C', 'U', 'C', 'S', 'C'];
+
+const smoothRange = (edge0: number, edge1: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+};
+
+function createNoiseTileCanvas(): HTMLCanvasElement | null {
+  try {
+    const tile = document.createElement('canvas');
+    const size = 140;
+    tile.width = size;
+    tile.height = size;
+    const ctx = tile.getContext('2d');
+    if (!ctx) return null;
+    const imgData = ctx.createImageData(size, size);
+    const buffer = new Uint32Array(imgData.data.buffer);
+    for (let i = 0; i < buffer.length; i++) {
+      const shade = (Math.random() * 255) | 0;
+      const alpha = (Math.random() * 48 + 16) | 0;
+      buffer[i] = (alpha << 24) | (shade << 16) | (shade << 8) | shade;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    return tile;
+  } catch {
+    return null;
+  }
+}
 
 function RacUcscPortalSection({
   onCreamChange,
@@ -318,102 +360,250 @@ function RacUcscPortalSection({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const zoomPinRef = useRef<HTMLSpanElement>(null);
-  const [origin, setOrigin] = useState('50% 46%');
-  const [noiseUrl, setNoiseUrl] = useState<string>('');
+  const portalCanvasRef = useRef<HTMLCanvasElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const chromeRef = useRef<HTMLDivElement>(null);
+  const prevCreamRef = useRef<boolean>(false);
+  const onCreamChangeRef = useRef(onCreamChange);
+  onCreamChangeRef.current = onCreamChange;
 
   useEffect(() => {
-    try {
-      const canvas = document.createElement('canvas');
-      const size = 160;
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        const imgData = ctx.createImageData(size, size);
-        const buffer = new Uint32Array(imgData.data.buffer);
-        for (let i = 0; i < buffer.length; i++) {
-          const shade = (Math.random() * 255) | 0;
-          const alpha = (Math.random() * 55 + 20) | 0;
-          buffer[i] = (alpha << 24) | (shade << 16) | (shade << 8) | shade;
-        }
-        ctx.putImageData(imgData, 0, 0);
-        setNoiseUrl(canvas.toDataURL());
+    const containerEl = containerRef.current;
+    const stageEl = stageRef.current;
+    const canvasEl = portalCanvasRef.current;
+    if (!containerEl || !stageEl || !canvasEl) return;
+
+    const ctx = canvasEl.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    const noiseTile = createNoiseTileCanvas();
+    const noisePattern = noiseTile ? ctx.createPattern(noiseTile, 'repeat') : null;
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let reducedMotion = motionQuery.matches;
+
+    let stageW = 1;
+    let stageH = 1;
+    let dpr = 1;
+    let containerHeight = 1;
+
+    // Cached typography layout for the 7 glyphs
+    let baseFontSize = 120;
+    let glyphX = new Float32Array(PORTAL_GLYPHS.length);
+    let originX = 0;
+    let originY = 0;
+
+    const measureTypography = () => {
+      baseFontSize = Math.max(72, Math.min(184, stageW * 0.14));
+      const tracking = -baseFontSize * 0.045;
+      ctx.font = `600 ${baseFontSize}px "Cormorant Infant", Georgia, serif`;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+
+      const glyphW = PORTAL_GLYPHS.map((ch) => ctx.measureText(ch).width);
+      const totalW =
+        glyphW.reduce((sum, gw) => sum + gw, 0) + tracking * (PORTAL_GLYPHS.length - 1);
+      let cursorX = (stageW - totalW) * 0.5;
+      for (let i = 0; i < PORTAL_GLYPHS.length; i++) {
+        glyphX[i] = cursorX;
+        cursorX += glyphW[i] + tracking;
       }
-    } catch {
-      // Fallback handled via DEFAULT_NOISE_SVG
-    }
-  }, []);
+      // Focal point sits inside the thick left stem of the second 'C' (index 4)
+      originX = glyphX[4] + glyphW[4] * 0.19;
+      originY = stageH * 0.5;
+    };
 
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ['start start', 'end end'],
-  });
+    const resizeCanvas = () => {
+      const rect = stageEl.getBoundingClientRect();
+      stageW = Math.max(1, Math.round(rect.width));
+      stageH = Math.max(1, Math.round(rect.height));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasEl.width = Math.round(stageW * dpr);
+      canvasEl.height = Math.round(stageH * dpr);
+      containerHeight = containerEl.offsetHeight || 1;
+      measureTypography();
+    };
 
-  const zoomScale = useTransform(scrollYProgress, [0.04, 0.72], [1, 52]);
-  const canvasOpacity = useTransform(scrollYProgress, [0.48, 0.68], [1, 0]);
-  const chromeOpacity = useTransform(scrollYProgress, [0.58, 0.74], [0, 1]);
-  const mosaicColor = useTransform(scrollYProgress, [0.55, 0.82], [1, 0]);
-  const mosaicFilter = useTransform(
-    mosaicColor,
-    (g) =>
-      `grayscale(${g}) contrast(${1 + g * 0.12}) brightness(${0.88 + (1 - g) * 0.12})`
-  );
+    const drawPortal = (scale: number) => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
 
-  useMotionValueEvent(scrollYProgress, 'change', (progress) => {
-    onCreamChange(progress > 0.01 && progress < 0.82);
-  });
+      // Cream backdrop
+      ctx.fillStyle = '#ECECE8';
+      ctx.fillRect(0, 0, stageW, stageH);
 
-  const measureOrigin = useCallback(() => {
-    if (zoomScale.get() > 1.08) return;
-    const stage = stageRef.current;
-    const pin = zoomPinRef.current;
-    if (!stage || !pin) return;
-    const stageBox = stage.getBoundingClientRect();
-    const pinBox = pin.getBoundingClientRect();
-    if (stageBox.width < 8 || stageBox.height < 8) return;
-    const x = ((pinBox.left + pinBox.width / 2 - stageBox.left) / stageBox.width) * 100;
-    const y = ((pinBox.top + pinBox.height / 2 - stageBox.top) / stageBox.height) * 100;
-    if (Number.isFinite(x) && Number.isFinite(y)) {
-      setOrigin(`${x.toFixed(2)}% ${y.toFixed(2)}%`);
-    }
-  }, []);
+      // Tactile film grain overlay
+      if (noisePattern) {
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = noisePattern;
+        ctx.fillRect(0, 0, stageW, stageH);
+        ctx.globalAlpha = 1;
+      }
 
-  useEffect(() => {
-    let cancelled = false;
-    let frame = 0;
-    const run = () => {
-      if (!cancelled) {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(measureOrigin);
+      // Vector cutout text rendered at 1x viewport resolution (razor-sharp at any scale)
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = '#000';
+      ctx.font = `600 ${baseFontSize}px "Cormorant Infant", Georgia, serif`;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+
+      ctx.save();
+      ctx.translate(originX, originY);
+      ctx.scale(scale, scale);
+      ctx.translate(-originX, -originY);
+      for (let i = 0; i < PORTAL_GLYPHS.length; i++) {
+        ctx.fillText(PORTAL_GLYPHS[i], glyphX[i], originY);
+      }
+      ctx.restore();
+    };
+
+    let currentP = 0;
+    let lastAppliedP = -1;
+    let rafId = 0;
+    let lastTime = 0;
+
+    const applyProgress = (p: number) => {
+      const clamped = p < 0 ? 0 : p > 1 ? 1 : p;
+
+      // Perceptually uniform exponential zoom: 1x -> 40x
+      const zoomT = smoothRange(0.03, 0.7, clamped);
+      const scale = Math.pow(40, zoomT);
+
+      // Cream canvas opacity (skip redrawing once faded out)
+      const canvasAlpha = 1 - smoothRange(0.52, 0.74, clamped);
+      if (canvasAlpha <= 0.002) {
+        canvasEl.style.opacity = '0';
+        canvasEl.style.visibility = 'hidden';
+      } else {
+        canvasEl.style.visibility = 'visible';
+        canvasEl.style.opacity = canvasAlpha.toFixed(4);
+        drawPortal(scale);
+      }
+
+      // GPU-composited scrim replacing animated CSS grayscale/contrast filter
+      if (scrimRef.current) {
+        const scrimOpacity = 0.55 - smoothRange(0.42, 0.76, clamped) * 0.47;
+        scrimRef.current.style.opacity = scrimOpacity.toFixed(4);
+      }
+
+      // Bottom gallery heading / link reveal
+      if (chromeRef.current) {
+        const chromeOpacity = smoothRange(0.58, 0.75, clamped);
+        chromeRef.current.style.opacity = chromeOpacity.toFixed(4);
+      }
+
+      // Notify header logo contrast switch only on threshold crossing
+      const isCream = clamped > 0.01 && clamped < 0.66;
+      if (isCream !== prevCreamRef.current) {
+        prevCreamRef.current = isCream;
+        onCreamChangeRef.current(isCream);
       }
     };
-    run();
-    const fontsReady = document.fonts?.ready;
-    if (fontsReady) fontsReady.then(run);
-    window.addEventListener('resize', run);
+
+    const tick = (now: number) => {
+      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0.016;
+      lastTime = now;
+
+      // Single DOM geometry read per frame
+      const rectTop = containerEl.getBoundingClientRect().top;
+      const vh = window.innerHeight || 1;
+      const maxScroll = Math.max(1, containerHeight - vh);
+      const rawP = Math.max(0, Math.min(1, -rectTop / maxScroll));
+
+      const dtLerp = reducedMotion ? 1 : 1 - Math.exp(-16 * dt);
+      let nextP = currentP + (rawP - currentP) * dtLerp;
+      let needsMoreFrames = false;
+
+      if (Math.abs(rawP - nextP) <= 0.0004) {
+        nextP = rawP;
+      } else {
+        needsMoreFrames = true;
+      }
+
+      currentP = nextP;
+
+      if (Math.abs(nextP - lastAppliedP) > 0.0002) {
+        lastAppliedP = nextP;
+        applyProgress(nextP);
+      }
+
+      if (needsMoreFrames) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+        lastTime = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const handleScroll = () => {
+      startLoop();
+    };
+
+    const handleResize = () => {
+      resizeCanvas();
+      lastAppliedP = -1;
+      applyProgress(currentP);
+      startLoop();
+    };
+
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+      startLoop();
+    };
+
+    resizeCanvas();
+    tick(performance.now());
+
+    const resizeObserver = new ResizeObserver(() => {
+      resizeCanvas();
+      lastAppliedP = -1;
+      applyProgress(currentP);
+      startLoop();
+    });
+    resizeObserver.observe(stageEl);
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
+    motionQuery.addEventListener?.('change', handleMotionChange);
+
+    let disposed = false;
+    document.fonts?.ready.then(() => {
+      if (disposed) return;
+      measureTypography();
+      lastAppliedP = -1;
+      applyProgress(currentP);
+    });
+
     return () => {
-      cancelled = true;
-      cancelAnimationFrame(frame);
-      window.removeEventListener('resize', run);
+      disposed = true;
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+      resizeObserver.disconnect();
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleResize);
+      motionQuery.removeEventListener?.('change', handleMotionChange);
     };
-  }, [measureOrigin]);
+  }, []);
 
   return (
     <div
       ref={containerRef}
       id="racucsc-zoom-container"
-      className="relative z-30 h-[320vh] w-full"
+      className="relative z-30 h-[290vh] w-full"
     >
       <div
         ref={stageRef}
         className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-black"
       >
-        <motion.div
-          style={{ filter: mosaicFilter }}
-          className="absolute inset-0 z-10 overflow-hidden bg-black"
-        >
+        <div className="absolute inset-0 z-10 overflow-hidden bg-black">
           <DriftWall
             items={DRIFT_WALL_ITEMS}
             columns={4}
@@ -436,59 +626,31 @@ function RacUcscPortalSection({
             radius={0}
             roll={0}
             pauseOnHover={false}
+            interactive={false}
             grayscale={false}
           />
-        </motion.div>
+        </div>
 
-        {/* Cream canvas with RACUCSC punched out and tactile noise effect; zooms through the C stroke */}
-        <motion.div
-          ref={canvasRef}
-          style={{
-            opacity: canvasOpacity,
-            scale: zoomScale,
-            transformOrigin: origin,
-          }}
-          className="pointer-events-none absolute inset-0 z-20 isolate flex items-center justify-center bg-[#ECECE8] will-change-transform"
-        >
-          {/* Procedural fine-grain noise layer for tactile paper / film effect */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 bg-repeat opacity-40 mix-blend-multiply"
-            style={{
-              backgroundImage: `url("${noiseUrl || DEFAULT_NOISE_SVG}")`,
-              backgroundSize: '140px 140px',
-            }}
-          />
+        {/* Lightweight GPU-composited dark scrim fading open during zoom */}
+        <div
+          ref={scrimRef}
+          aria-hidden="true"
+          style={{ opacity: 0.55 }}
+          className="pointer-events-none absolute inset-0 z-[15] bg-black will-change-[opacity]"
+        />
 
-          <p
-            aria-hidden
-            className="relative z-10 select-none whitespace-nowrap font-cormorant font-semibold uppercase leading-none text-black"
-            style={{
-              fontSize: 'clamp(4.5rem, 14vw, 11.5rem)',
-              letterSpacing: '-0.045em',
-              mixBlendMode: 'destination-out' as any,
-            }}
-          >
-            RAC
-            <span className="relative inline-block">
-              U
-            </span>
-            <span className="relative inline-block">
-              {/* Pin targets the thick left stroke of the C */}
-              <span
-                ref={zoomPinRef}
-                className="absolute left-[18%] top-1/2 block h-0 w-0 -translate-y-1/2"
-              />
-              C
-            </span>
-            SC
-          </p>
-        </motion.div>
+        {/* Vector-sharp 1x viewport Canvas 2D cutout; zero GPU tile artifacts */}
+        <canvas
+          ref={portalCanvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 h-full w-full will-change-[opacity]"
+        />
 
-        {/* Gallery chrome appears after the camera has flown through the U */}
-        <motion.div
-          style={{ opacity: chromeOpacity }}
-          className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-end bg-gradient-to-t from-black/80 via-black/20 to-transparent px-6 pb-10 sm:px-12"
+        {/* Gallery chrome appears after the camera has flown through the C */}
+        <div
+          ref={chromeRef}
+          style={{ opacity: 0 }}
+          className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-end bg-gradient-to-t from-black/80 via-black/20 to-transparent px-6 pb-10 will-change-[opacity] sm:px-12"
         >
           <div className="pointer-events-auto mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-4">
             <div>
@@ -509,7 +671,7 @@ function RacUcscPortalSection({
               </span>
             </Link>
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

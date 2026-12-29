@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import './StaggeredMenu.css';
 
@@ -35,9 +36,7 @@ export function StaggeredMenu({
   const panelRef = useRef<HTMLElement>(null);
   const layerRefs = useRef<HTMLDivElement[]>([]);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const busyRef = useRef(false);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
-  const closeTweenRef = useRef<gsap.core.Tween | null>(null);
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -46,24 +45,31 @@ export function StaggeredMenu({
     gsap.set(layerRefs.current, { xPercent: 100 });
   }, []);
 
+  useEffect(() => {
+    return () => {
+      timelineRef.current?.kill();
+    };
+  }, []);
+
   const openMenu = useCallback(() => {
-    if (busyRef.current || openRef.current) return;
-    busyRef.current = true;
+    if (openRef.current) return;
     const panel = panelRef.current;
     if (!panel) return;
 
-    closeTweenRef.current?.kill();
-    timelineRef.current?.kill();
+    openRef.current = true;
+    setOpen(true);
+
     const links = Array.from(panel.querySelectorAll<HTMLElement>('[data-menu-item]'));
     const socials = Array.from(panel.querySelectorAll<HTMLElement>('[data-menu-social]'));
-    gsap.set(links, { yPercent: 120, rotate: 8 });
+
+    timelineRef.current?.kill();
+    gsap.killTweensOf([panel, ...layerRefs.current, ...links, ...socials]);
+
+    gsap.set(links, { yPercent: 100, rotate: 6, opacity: 0 });
     gsap.set(socials, { y: 18, opacity: 0 });
 
     const timeline = gsap.timeline({
       onComplete: () => {
-        busyRef.current = false;
-        openRef.current = true;
-        setOpen(true);
         onMenuOpen?.();
       },
     });
@@ -72,38 +78,49 @@ export function StaggeredMenu({
       timeline.to(layer, { xPercent: 0, duration: 0.42, ease: 'power4.out' }, index * 0.06);
     });
     timeline.to(panel, { xPercent: 0, duration: 0.58, ease: 'power4.out' }, 0.1);
-    timeline.to(links, { yPercent: 0, rotate: 0, duration: 0.8, ease: 'power4.out', stagger: 0.07 }, 0.34);
-    timeline.to(socials, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out', stagger: 0.06 }, 0.6);
+    timeline.to(
+      links,
+      { yPercent: 0, rotate: 0, opacity: 1, duration: 0.72, ease: 'power4.out', stagger: 0.06 },
+      0.34
+    );
+    timeline.to(
+      socials,
+      { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out', stagger: 0.06 },
+      0.6
+    );
     timelineRef.current = timeline;
   }, [onMenuOpen]);
 
   const closeMenu = useCallback(() => {
-    if (busyRef.current || !openRef.current) return;
-    busyRef.current = true;
+    if (!openRef.current) return;
     const panel = panelRef.current;
     if (!panel) return;
 
-    timelineRef.current?.kill();
+    openRef.current = false;
+    setOpen(false);
+
     const links = Array.from(panel.querySelectorAll<HTMLElement>('[data-menu-item]'));
     const socials = Array.from(panel.querySelectorAll<HTMLElement>('[data-menu-social]'));
-    closeTweenRef.current?.kill();
-    closeTweenRef.current = gsap.to([...links, ...socials], {
-      opacity: 0,
-      duration: 0.16,
-      ease: 'power2.in',
+
+    timelineRef.current?.kill();
+    gsap.killTweensOf([panel, ...layerRefs.current, ...links, ...socials]);
+
+    const timeline = gsap.timeline({
       onComplete: () => {
-        const offscreen = gsap.timeline({
-          onComplete: () => {
-            busyRef.current = false;
-            openRef.current = false;
-            setOpen(false);
-            onMenuClose?.();
-          },
-        });
-        offscreen.to(panel, { xPercent: 100, duration: 0.32, ease: 'power3.in' });
-        layerRefs.current.forEach((layer) => offscreen.to(layer, { xPercent: 100, duration: 0.26, ease: 'power3.in' }, 0));
+        onMenuClose?.();
       },
     });
+
+    timeline.to([...links, ...socials], {
+      opacity: 0,
+      duration: 0.14,
+      ease: 'power2.in',
+    });
+    timeline.to(panel, { xPercent: 100, duration: 0.32, ease: 'power3.in' }, 0.1);
+    layerRefs.current.forEach((layer) => {
+      timeline.to(layer, { xPercent: 100, duration: 0.26, ease: 'power3.in' }, 0.1);
+    });
+    timelineRef.current = timeline;
   }, [onMenuClose]);
 
   const toggle = () => {
@@ -122,7 +139,13 @@ export function StaggeredMenu({
 
   return (
     <div className={`staggered-menu-wrapper ${className}`}>
-      <div ref={(node) => { if (node) layerRefs.current = Array.from(node.children) as HTMLDivElement[]; }} className="staggered-menu-layers" aria-hidden="true">
+      <div
+        ref={(node) => {
+          if (node) layerRefs.current = Array.from(node.children) as HTMLDivElement[];
+        }}
+        className="staggered-menu-layers"
+        aria-hidden="true"
+      >
         <div className="staggered-menu-layer staggered-menu-layer-one" />
         <div className="staggered-menu-layer staggered-menu-layer-two" />
       </div>
@@ -138,21 +161,50 @@ export function StaggeredMenu({
           className={`staggered-menu-toggle ${open ? 'is-open' : ''}`}
         >
           <span>{open ? 'Close' : 'Menu'}</span>
-          <span className={`staggered-menu-plus ${open ? 'is-open' : ''}`} aria-hidden="true"><i /><i /></span>
+          <span className={`staggered-menu-plus ${open ? 'is-open' : ''}`} aria-hidden="true">
+            <i />
+            <i />
+          </span>
         </button>
       </header>
 
       <aside ref={panelRef} className="staggered-menu-panel" aria-hidden={!open}>
         <nav aria-label="Mobile navigation">
           <ul className="staggered-menu-list">
-            {items.map((item, index) => (
-              <li key={`${item.label}-${index}`}>
-                <a data-menu-item href={item.link} aria-label={item.ariaLabel} onClick={closeMenu}>
+            {items.map((item, index) => {
+              const isExternal = /^https?:\/\//i.test(item.link);
+              const content = (
+                <>
                   <span className="staggered-menu-number">0{index + 1}</span>
                   <span>{item.label}</span>
-                </a>
-              </li>
-            ))}
+                </>
+              );
+              return (
+                <li key={`${item.label}-${index}`}>
+                  {isExternal ? (
+                    <a
+                      data-menu-item
+                      href={item.link}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={item.ariaLabel}
+                      onClick={closeMenu}
+                    >
+                      {content}
+                    </a>
+                  ) : (
+                    <Link
+                      data-menu-item
+                      to={item.link}
+                      aria-label={item.ariaLabel}
+                      onClick={closeMenu}
+                    >
+                      {content}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </nav>
         {socialItems.length > 0 && (
@@ -160,7 +212,9 @@ export function StaggeredMenu({
             <p>Connect</p>
             <div>
               {socialItems.map((item) => (
-                <a key={item.label} data-menu-social href={item.link} target="_blank" rel="noreferrer">{item.label}</a>
+                <a key={item.label} data-menu-social href={item.link} target="_blank" rel="noreferrer">
+                  {item.label}
+                </a>
               ))}
             </div>
           </div>
