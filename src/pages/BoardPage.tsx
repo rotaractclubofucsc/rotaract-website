@@ -696,7 +696,7 @@ export function BoardPage() {
       </div>
 
       {/* ── VALUES SECTION ── */}
-      <section className="bg-white px-6 py-28 dark:bg-white/5 md:py-36">
+      <section className="bg-white px-6 py-28 dark:bg-[#141118] md:py-36">
         <div className="mx-auto max-w-7xl">
           <Reveal className="mb-14 max-w-2xl">
             <p className="font-mono text-xs font-bold uppercase tracking-[.2em] text-navy-500 dark:text-gold">

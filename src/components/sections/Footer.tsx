@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   MapPin,
   Mail,
@@ -12,6 +12,121 @@ import {
   ArrowUp } from
 'lucide-react';
 import { NAV_LINKS } from '../../lib/data';
+import { useTheme } from '../../lib/theme';
+
+interface FooterSkyConfig {
+  skyBg: string;
+  isDarkSky: boolean;
+  layer5Filter: string;
+  layer5Opacity: number;
+}
+
+function getFooterSky(pathname: string, isDarkTheme: boolean): FooterSkyConfig {
+  if (pathname === '/contact') {
+    return {
+      skyBg: '#ebe5d8',
+      isDarkSky: false,
+      layer5Filter: 'none',
+      layer5Opacity: 1
+    };
+  }
+  if (pathname === '/' || pathname.startsWith('/avenues')) {
+    return {
+      skyBg: '#ECECE8',
+      isDarkSky: false,
+      layer5Filter: 'saturate(0.68) brightness(1.03)',
+      layer5Opacity: 0.94
+    };
+  }
+  if (pathname.startsWith('/board')) {
+    return isDarkTheme
+      ? {
+          skyBg: '#141118',
+          isDarkSky: true,
+          layer5Filter: 'brightness(0.24) contrast(1.25) sepia(0.32)',
+          layer5Opacity: 0.78
+        }
+      : {
+          skyBg: '#FFFFFF',
+          isDarkSky: false,
+          layer5Filter: 'saturate(0.6) brightness(1.06)',
+          layer5Opacity: 0.84
+        };
+  }
+  if (pathname.startsWith('/projects')) {
+    return isDarkTheme
+      ? {
+          skyBg: '#1A1420',
+          isDarkSky: true,
+          layer5Filter: 'brightness(0.24) contrast(1.25) sepia(0.32)',
+          layer5Opacity: 0.78
+        }
+      : {
+          skyBg: '#FBF8F3',
+          isDarkSky: false,
+          layer5Filter: 'saturate(0.74) brightness(1.04)',
+          layer5Opacity: 0.9
+        };
+  }
+  if (pathname.startsWith('/gallery')) {
+    return isDarkTheme
+      ? {
+          skyBg: '#121114',
+          isDarkSky: true,
+          layer5Filter: 'brightness(0.24) contrast(1.25) sepia(0.32)',
+          layer5Opacity: 0.78
+        }
+      : {
+          skyBg: '#FBF8F3',
+          isDarkSky: false,
+          layer5Filter: 'saturate(0.74) brightness(1.04)',
+          layer5Opacity: 0.9
+        };
+  }
+  if (pathname === '/blog') {
+    return isDarkTheme
+      ? {
+          skyBg: '#0A0606',
+          isDarkSky: true,
+          layer5Filter: 'brightness(0.24) contrast(1.25) sepia(0.32)',
+          layer5Opacity: 0.78
+        }
+      : {
+          skyBg: '#ECECE8',
+          isDarkSky: false,
+          layer5Filter: 'saturate(0.68) brightness(1.03)',
+          layer5Opacity: 0.94
+        };
+  }
+  if (pathname.startsWith('/blog/')) {
+    return isDarkTheme
+      ? {
+          skyBg: '#0A0606',
+          isDarkSky: true,
+          layer5Filter: 'brightness(0.24) contrast(1.25) sepia(0.32)',
+          layer5Opacity: 0.78
+        }
+      : {
+          skyBg: '#ebe5d8',
+          isDarkSky: false,
+          layer5Filter: 'none',
+          layer5Opacity: 1
+        };
+  }
+  return isDarkTheme
+    ? {
+        skyBg: '#0A0606',
+        isDarkSky: true,
+        layer5Filter: 'brightness(0.24) contrast(1.25) sepia(0.32)',
+        layer5Opacity: 0.78
+      }
+    : {
+        skyBg: '#ebe5d8',
+        isDarkSky: false,
+        layer5Filter: 'none',
+        layer5Opacity: 1
+      };
+}
 
 const FOOTER_NOISE =
   "data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='.42'/%3E%3C/svg%3E";
@@ -23,6 +138,9 @@ const SOCIAL_LINKS = [
 ];
 
 export function Footer() {
+  const { pathname } = useLocation();
+  const { theme } = useTheme();
+  const sky = getFooterSky(pathname, theme === 'dark');
   const [showTop, setShowTop] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const landscapeRef = useRef<HTMLDivElement>(null);
@@ -54,55 +172,97 @@ export function Footer() {
     return () => mediaQuery.removeEventListener('change', updateMobileState);
   }, []);
 
+  const mistMask = 'linear-gradient(to bottom, transparent 0%, black 26%)';
+
   const layers = [
     {
       name: 'layer5',
       x: bottomLayerX,
       y: bottomLayerY,
       className: 'z-10',
-      imgClass: 'scale-[1.12] sm:scale-[1.35] object-cover object-bottom'
+      imgClass: 'scale-[1.12] sm:scale-[1.35] object-cover object-bottom',
+      extraStyle: {
+        filter: sky.layer5Filter,
+        opacity: sky.layer5Opacity
+      }
     },
     {
       name: 'layer3',
       x: layerThreeX,
       y: layerThreeY,
       className: 'z-30',
-      imgClass: 'scale-[1.12] sm:scale-[1.35] object-cover object-bottom'
+      imgClass: 'scale-[1.12] sm:scale-[1.35] object-cover object-bottom',
+      extraStyle: sky.isDarkSky ? { filter: 'brightness(0.55) contrast(1.2)' } : undefined
     },
     {
       name: 'layer2',
       x: layerTwoX,
       y: layerTwoY,
       className: 'z-40',
-      imgClass: 'scale-[1.12] sm:scale-[1.35] object-cover object-bottom'
+      imgClass: 'scale-[1.12] sm:scale-[1.35] object-cover object-bottom',
+      extraStyle: sky.isDarkSky ? { filter: 'brightness(0.55) contrast(1.2)' } : undefined
     },
     {
       name: 'mist',
       x: 0,
       y: 0,
-      className: 'z-[45] pointer-events-none opacity-45 sm:opacity-60',
-      imgClass: 'scale-[1.18] sm:scale-[1.35] object-cover object-bottom mix-blend-screen sm:mix-blend-normal filter blur-[0.3px] sm:blur-none'
+      className: sky.isDarkSky
+        ? 'z-[45] pointer-events-none opacity-20 mix-blend-screen'
+        : 'z-[45] pointer-events-none opacity-40 sm:opacity-55',
+      imgClass: sky.isDarkSky
+        ? 'scale-[1.18] sm:scale-[1.35] object-cover object-bottom filter blur-[0.3px] sm:blur-none'
+        : 'scale-[1.18] sm:scale-[1.35] object-cover object-bottom mix-blend-screen sm:mix-blend-normal filter blur-[0.3px] sm:blur-none',
+      extraStyle: {
+        maskImage: mistMask,
+        WebkitMaskImage: mistMask,
+        ...(sky.isDarkSky ? { filter: 'sepia(0.55) brightness(0.75)' } : {})
+      }
     },
     {
       name: 'layer1',
       x: topLayerX,
       y: topLayerY,
       className: 'z-50',
-      imgClass: 'scale-[1.12] sm:scale-[1.35] object-cover object-bottom'
+      imgClass: 'scale-[1.12] sm:scale-[1.35] object-cover object-bottom',
+      extraStyle: undefined
     }
   ];
 
   return (
     <footer id="contact" className="relative z-20 w-full overflow-hidden bg-[#0A0606] text-white/70">
-      <div ref={landscapeRef} className="relative isolate h-[17rem] overflow-hidden bg-[#ebe5d8] sm:h-[24rem] lg:h-[30rem]">
+      <div
+        ref={landscapeRef}
+        style={{ backgroundColor: sky.skyBg }}
+        className="relative isolate h-[17rem] overflow-hidden transition-colors duration-300 sm:h-[24rem] lg:h-[30rem]"
+      >
+        {/* Subtle low golden-hour horizon glow for dark skies (0% opacity at top seam) */}
+        {sky.isDarkSky && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[4]"
+            style={{
+              background:
+                'radial-gradient(ellipse 85% 58% at 50% 92%, rgba(197, 160, 71, 0.22) 0%, rgba(197, 160, 71, 0.07) 42%, transparent 74%)'
+            }}
+          />
+        )}
         {/* Soft gradient into footer background rather than a harsh cut */}
         <div className="absolute inset-x-0 bottom-0 z-[5] h-20 bg-gradient-to-t from-[#0A0606] via-[#0A0606]/95 to-transparent sm:h-32 lg:h-40" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 opacity-35 mix-blend-multiply"
-          style={{ backgroundImage: `url("${FOOTER_NOISE}")`, backgroundSize: '180px 180px' }}
-        />
-        {layers.map(({ name, x, y, className, imgClass }) => (
+        {/* Masked paper noise on light skies only so top edge is seamlessly identical to above section */}
+        {!sky.isDarkSky && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 opacity-35 mix-blend-multiply"
+            style={{
+              backgroundImage: `url("${FOOTER_NOISE}")`,
+              backgroundSize: '180px 180px',
+              maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 28%, black 58%)',
+              WebkitMaskImage:
+                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 28%, black 58%)'
+            }}
+          />
+        )}
+        {layers.map(({ name, x, y, className, imgClass, extraStyle }) => (
           <motion.img
             key={name}
             loading="lazy"
@@ -110,7 +270,7 @@ export function Footer() {
             src={`/assets/footer/${name}.webp`}
             alt=""
             aria-hidden="true"
-            style={{ x, y }}
+            style={{ x, y, ...extraStyle }}
             className={`absolute inset-0 h-full w-full max-w-none will-change-transform ${imgClass} ${className}`}
           />
         ))}
