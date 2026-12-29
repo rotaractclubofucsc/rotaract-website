@@ -5,52 +5,86 @@ import { getLeadershipMembers, fetchLeadershipFromSupabase, LEADERSHIP_VALUES, t
 
 const LEADERSHIP_HERO_IMAGE = '/assets/avenues/club_services.png';
 
-function Socials({ member }: { member: LeadershipMember }) {
+function Socials({ member, onDark = false }: { member: LeadershipMember; onDark?: boolean }) {
+  const iconBtnClass = onDark
+    ? 'flex h-8 w-8 items-center justify-center rounded-full border border-white/20 text-white/70 transition hover:border-gold hover:bg-gold hover:text-ink'
+    : 'flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 text-ink/60 transition hover:border-gold hover:bg-gold hover:text-ink dark:border-white/15 dark:text-white/65';
+
   return (
     <div className="flex items-center justify-center gap-2">
-      <a href="https://www.linkedin.com/" target="_blank" rel="noreferrer" aria-label={`${member.name} on LinkedIn`} className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 text-ink/60 transition hover:border-gold hover:bg-gold hover:text-ink dark:border-white/15 dark:text-white/65">
+      <a href="https://www.linkedin.com/" target="_blank" rel="noreferrer" aria-label={`${member.name} on LinkedIn`} className={iconBtnClass}>
         <LinkedinIcon className="h-3.5 w-3.5" />
       </a>
-      <a href="https://www.facebook.com/" target="_blank" rel="noreferrer" aria-label={`${member.name} on Facebook`} className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 text-ink/60 transition hover:border-gold hover:bg-gold hover:text-ink dark:border-white/15 dark:text-white/65">
+      <a href="https://www.facebook.com/" target="_blank" rel="noreferrer" aria-label={`${member.name} on Facebook`} className={iconBtnClass}>
         <FacebookIcon className="h-3.5 w-3.5" />
       </a>
-      <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label={`${member.name} on Instagram`} className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 text-ink/60 transition hover:border-gold hover:bg-gold hover:text-ink dark:border-white/15 dark:text-white/65">
+      <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label={`${member.name} on Instagram`} className={iconBtnClass}>
         <InstagramIcon className="h-3.5 w-3.5" />
       </a>
     </div>
   );
 }
 
-function MemberPortrait({ member, priority = false }: { member: LeadershipMember; priority?: boolean }) {
+function MemberPortrait({
+  member,
+  priority = false,
+  onDark = false
+}: {
+  member: LeadershipMember;
+  priority?: boolean;
+  onDark?: boolean;
+}) {
   return (
     <article className="group flex h-full flex-col text-center">
-      <div className="relative mx-auto flex aspect-[4/5] max-w-[200px] items-end justify-center overflow-hidden">
+      <div className="relative mx-auto flex aspect-[4/5] w-full max-w-[200px] items-end justify-center overflow-hidden">
         <div aria-hidden="true" className="absolute bottom-[10%] h-[72%] w-[72%] rounded-full bg-[#C5A047] transition-transform duration-500 group-hover:scale-105" />
         <img
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
           src={member.image}
           alt={member.name}
-          className="relative z-10 h-full w-full object-cover object-[center_18%] transition-transform duration-500 group-hover:scale-[1.03]"
+          className="relative z-10 h-full w-full object-contain object-bottom transition-transform duration-500 group-hover:scale-[1.03]"
         />
       </div>
-      <div className="mx-auto flex w-full max-w-[280px] flex-1 flex-col border-t border-ink/10 pt-5 dark:border-white/15">
+      <div
+        className={`mx-auto flex w-full max-w-[280px] flex-1 flex-col border-t pt-5 ${
+          onDark ? 'border-white/15' : 'border-ink/10 dark:border-white/15'
+        }`}
+      >
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#C5A047]">
           {member.avenue ? `${member.role} · ${member.avenue}` : member.role}
         </p>
-        <h3 className="mt-2 font-cormorant text-2xl font-light uppercase tracking-[0.04em] text-ink dark:text-white">
+        <h3
+          className={`mt-2 font-cormorant text-2xl font-light uppercase tracking-[0.04em] ${
+            onDark ? 'text-white' : 'text-ink dark:text-white'
+          }`}
+        >
           {member.name}
         </h3>
-        <p className="mt-3 font-cormorant text-lg italic leading-7 text-ink/70 dark:text-white/70">
+        <p
+          className={`mt-3 font-cormorant text-lg italic leading-7 ${
+            onDark ? 'text-white/75' : 'text-ink/70 dark:text-white/70'
+          }`}
+        >
           “{member.quote}”
         </p>
-        <p className="mt-3 text-sm leading-6 text-ink/55 dark:text-white/55">{member.bio}</p>
+        <p
+          className={`mt-3 text-sm leading-6 ${
+            onDark ? 'text-white/60' : 'text-ink/55 dark:text-white/55'
+          }`}
+        >
+          {member.bio}
+        </p>
         <div className="mt-auto flex items-center justify-center gap-3 pt-5">
-          <Socials member={member} />
+          <Socials member={member} onDark={onDark} />
           <a
             href={`mailto:rotaractclubofucsc@gmail.com?subject=Message%20for%20${encodeURIComponent(member.name)}`}
             aria-label={`Email ${member.name}`}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 text-ink/60 transition hover:border-gold hover:bg-gold hover:text-ink dark:border-white/15 dark:text-white/65"
+            className={
+              onDark
+                ? 'flex h-8 w-8 items-center justify-center rounded-full border border-white/20 text-white/70 transition hover:border-gold hover:bg-gold hover:text-ink'
+                : 'flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 text-ink/60 transition hover:border-gold hover:bg-gold hover:text-ink dark:border-white/15 dark:text-white/65'
+            }
           >
             <MailIcon className="h-3.5 w-3.5" />
           </a>
@@ -129,7 +163,7 @@ export function BoardPage() {
             <p className="mt-5 leading-8 text-white/60">Each director stewards an avenue of service, turning shared intentions into work people can feel.</p>
           </Reveal>
           <div className="grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {directorMembers.map((member, index) => <Reveal key={`${member.name}-${member.avenue}-${index}`} delay={index * 0.04} className="h-full"><MemberPortrait member={member} priority={index < 3} /></Reveal>)}
+            {directorMembers.map((member, index) => <Reveal key={`${member.name}-${member.avenue}-${index}`} delay={index * 0.04} className="h-full"><MemberPortrait member={member} priority={index < 3} onDark /></Reveal>)}
           </div>
         </div>
       </section>
