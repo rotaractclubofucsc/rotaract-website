@@ -1,51 +1,505 @@
+import { useEffect, useRef, useState } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import {
+  ArrowUpRight,
+  Facebook,
+  Instagram,
+  Linkedin,
+  Mail,
+  MapPin,
+  Share2,
+  Youtube
+} from 'lucide-react';
 
+const CONTACT_HERO_IMAGE = '/10727d3a-30fb-43e1-8b11-25608a02c3e1.jpg';
+const CLUB_EMAIL = 'rotaractclubofucsc@gmail.com';
+const MAPS_URL =
+  'https://www.google.com/maps/search/?api=1&query=University+of+Colombo+School+of+Computing';
 
-import React from 'react';
-import { ArrowRight as ArrowRightIcon, CalendarDays as CalendarDaysIcon, Clock3 as Clock3Icon, Facebook as FacebookIcon, Globe2 as Globe2Icon, Instagram as InstagramIcon, Linkedin as LinkedinIcon, Mail as MailIcon, MapPin as MapPinIcon, Phone as PhoneIcon, Youtube as YoutubeIcon } from 'lucide-react';
-import { ContactForm } from '../components/contact/ContactForm';
-import { FaqList } from '../components/contact/FaqList';
-import { Blob } from '../components/ui/Decor';
-import { EditorialPageHero } from '../components/ui/EditorialPageHero';
-import { Reveal } from '../components/ui/Reveal';
+const SOCIALS = [
+  {
+    name: 'Instagram',
+    handle: '@rac_ucsc',
+    href: 'https://www.instagram.com/rac_ucsc/',
+    Icon: Instagram
+  },
+  {
+    name: 'Facebook',
+    handle: 'Rotaract UCSC',
+    href: 'https://www.facebook.com/RotaractUCSC/',
+    Icon: Facebook
+  },
+  {
+    name: 'LinkedIn',
+    handle: 'Rotaract UCSC',
+    href: 'https://lk.linkedin.com/company/rotaractucsc',
+    Icon: Linkedin
+  },
+  {
+    name: 'YouTube',
+    handle: 'Rotaract UCSC',
+    href: 'https://www.youtube.com/',
+    Icon: Youtube
+  }
+];
 
-const details = [{ title: 'Club address', text: 'UCSC, 35 Reid Ave, Colombo 00700', icon: MapPinIcon }, { title: 'Email us', text: 'hello@rotaractucsc.org', icon: MailIcon }, { title: 'Call us', text: '+94 11 234 5678', icon: PhoneIcon }, { title: 'Meetings', text: 'Every Thursday · 5:30 PM', icon: CalendarDaysIcon }, { title: 'Venue', text: 'UCSC Student Activity Centre', icon: Clock3Icon }];
-const socials = [{ title: 'Instagram', handle: '@rotaractucsc', icon: InstagramIcon, href: 'https://www.instagram.com/' }, { title: 'Facebook', handle: 'Rotaract UCSC', icon: FacebookIcon, href: 'https://www.facebook.com/' }, { title: 'LinkedIn', handle: 'Rotaract UCSC', icon: LinkedinIcon, href: 'https://www.linkedin.com/' }, { title: 'YouTube', handle: 'Rotaract Stories', icon: YoutubeIcon, href: 'https://www.youtube.com/' }];
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+function clamp(v: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function LetsTalkZoomSection() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const auraRef = useRef<HTMLDivElement | null>(null);
+  const eyebrowRef = useRef<HTMLParagraphElement | null>(null);
+  const textRef = useRef<HTMLHeadingElement | null>(null);
+  const lineRef = useRef<HTMLDivElement | null>(null);
+  const ctaRef = useRef<HTMLDivElement | null>(null);
+
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const sectionEl = sectionRef.current;
+    const stageEl = stageRef.current;
+    if (!sectionEl || !stageEl) return;
+
+    let scrollable = 1;
+    let stageH = 720;
+    let target = 0;
+    let current = 0;
+    let rafId = 0;
+
+    const readTarget = () => {
+      const rect = sectionEl.getBoundingClientRect();
+      target = clamp(-rect.top / scrollable, 0, 1);
+    };
+
+    const renderFrame = (p: number) => {
+      const e = 1 - Math.pow(1 - p, 3);
+
+      if (auraRef.current) {
+        const auraScale = 0.55 + 0.65 * e;
+        const auraOpacity = 0.06 + 0.78 * e;
+        auraRef.current.style.transform = `scale(${auraScale.toFixed(4)})`;
+        auraRef.current.style.opacity = auraOpacity.toFixed(3);
+      }
+
+      if (textRef.current) {
+        const y = (1 - e) * -Math.min(stageH * 0.28, 220);
+        const scale = 1 + (1 - e) * 1.75;
+        const opacity = clamp(0.08 + Math.pow(p, 0.75) * 0.92, 0.08, 1);
+        textRef.current.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        textRef.current.style.opacity = opacity.toFixed(3);
+      }
+
+      if (eyebrowRef.current) {
+        const et = clamp((p - 0.32) / 0.46, 0, 1);
+        const ee = 1 - Math.pow(1 - et, 3);
+        eyebrowRef.current.style.opacity = ee.toFixed(3);
+        eyebrowRef.current.style.transform = `translate3d(0, ${((1 - ee) * -14).toFixed(2)}px, 0)`;
+      }
+
+      if (lineRef.current) {
+        const lt = clamp((p - 0.44) / 0.44, 0, 1);
+        const le = 1 - Math.pow(1 - lt, 3);
+        lineRef.current.style.transform = `scaleX(${le.toFixed(4)})`;
+        lineRef.current.style.opacity = le.toFixed(3);
+      }
+
+      if (ctaRef.current) {
+        const ct = clamp((p - 0.56) / 0.38, 0, 1);
+        const ce = 1 - Math.pow(1 - ct, 3);
+        ctaRef.current.style.opacity = ce.toFixed(3);
+        ctaRef.current.style.transform = `translate3d(0, ${((1 - ce) * 14).toFixed(2)}px, 0)`;
+        ctaRef.current.style.pointerEvents = ce > 0.2 ? 'auto' : 'none';
+      }
+    };
+
+    const tick = () => {
+      rafId = 0;
+      const diff = target - current;
+      if (Math.abs(diff) < 0.0002) {
+        current = target;
+        renderFrame(current);
+        return;
+      }
+      current += diff * 0.1;
+      renderFrame(current);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const scheduleTick = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const measure = () => {
+      stageH = stageEl.clientHeight || window.innerHeight || 720;
+      scrollable = Math.max(1, sectionEl.offsetHeight - window.innerHeight);
+      readTarget();
+      current = target;
+      renderFrame(current);
+    };
+
+    const onScroll = () => {
+      const rect = sectionEl.getBoundingClientRect();
+      const nextTarget = clamp(-rect.top / scrollable, 0, 1);
+      if (
+        (rect.bottom < -350 || rect.top > window.innerHeight + 350) &&
+        Math.abs(nextTarget - current) < 0.0005
+      ) {
+        target = nextTarget;
+        return;
+      }
+      target = nextTarget;
+      scheduleTick();
+    };
+
+    measure();
+
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(sectionEl);
+    ro.observe(stageEl);
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      ro.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measure);
+    };
+  }, [reducedMotion]);
+
+  if (reducedMotion) {
+    return (
+      <section className="relative z-20 flex min-h-[75vh] w-full flex-col items-center justify-center bg-[#060606] px-6 py-24 text-center text-white">
+        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.34em] text-[#C5A047]">
+          ◆ &nbsp;Rotaract Club of UCSC
+        </p>
+        <h2 className="mt-5 font-cormorant text-6xl font-light uppercase leading-[0.94] tracking-[0.08em] sm:text-8xl md:text-[7.5rem]">
+          <span className="text-[#F4F2EC]">Let’s </span>
+          <span className="font-normal text-[#C5A047]">Talk</span>
+        </h2>
+        <div
+          aria-hidden="true"
+          className="mt-8 h-px w-40 bg-gradient-to-r from-transparent via-[#C5A047] to-transparent"
+        />
+        <a
+          href={`mailto:${CLUB_EMAIL}`}
+          className="group mt-8 inline-flex items-center gap-2 rounded-full border border-[#C5A047]/55 bg-[#C5A047]/10 px-6 py-3 font-mono text-xs uppercase tracking-[0.18em] text-[#E4CC7F] transition-all duration-300 hover:bg-[#C5A047] hover:text-black"
+        >
+          <span>{CLUB_EMAIL}</span>
+          <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </a>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      ref={sectionRef}
+      className="relative z-20 h-[195vh] overflow-x-clip bg-[#060606] text-white"
+    >
+      <div
+        ref={stageRef}
+        className="sticky top-0 flex h-[100dvh] min-h-[560px] w-full flex-col items-center justify-center overflow-hidden px-6 text-center"
+      >
+        {/* Ambient radial gold spotlight */}
+        <div
+          ref={auraRef}
+          aria-hidden="true"
+          style={{ willChange: 'transform, opacity' }}
+          className="pointer-events-none absolute h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(197,160,71,0.18)_0%,rgba(6,6,6,0)_70%)] sm:h-[680px] sm:w-[680px]"
+        />
+
+        <p
+          ref={eyebrowRef}
+          style={{ opacity: 0, willChange: 'transform, opacity' }}
+          className="relative z-10 mb-5 font-mono text-[11px] font-bold uppercase tracking-[0.34em] text-[#C5A047]"
+        >
+          ◆ &nbsp;Rotaract Club of UCSC
+        </p>
+
+        <h2
+          ref={textRef}
+          style={{ willChange: 'transform, opacity', transformOrigin: 'center center' }}
+          className="relative z-10 select-none font-cormorant text-6xl font-light uppercase leading-[0.94] tracking-[0.08em] sm:text-8xl md:text-[7.5rem] lg:text-[9.5rem] xl:text-[11rem]"
+        >
+          <span className="text-[#F4F2EC]">Let’s </span>
+          <span className="font-normal text-[#C5A047] drop-shadow-[0_0_50px_rgba(197,160,71,0.28)]">
+            Talk
+          </span>
+        </h2>
+
+        <div
+          ref={lineRef}
+          aria-hidden="true"
+          style={{ transform: 'scaleX(0)', opacity: 0, transformOrigin: 'center center' }}
+          className="relative z-10 mt-8 h-px w-44 bg-gradient-to-r from-transparent via-[#C5A047] to-transparent sm:w-64"
+        />
+
+        <div
+          ref={ctaRef}
+          style={{ opacity: 0, pointerEvents: 'none', willChange: 'transform, opacity' }}
+          className="relative z-10 mt-8"
+        >
+          <a
+            href={`mailto:${CLUB_EMAIL}`}
+            className="group inline-flex items-center gap-2 rounded-full border border-[#C5A047]/55 bg-[#C5A047]/10 px-6 py-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#E4CC7F] backdrop-blur-sm transition-all duration-300 hover:bg-[#C5A047] hover:text-black sm:text-xs"
+          >
+            <span>{CLUB_EMAIL}</span>
+            <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function ContactPage() {
-  return <EditorialPageHero
-    backgroundImage="/10727d3a-30fb-43e1-8b11-25608a02c3e1.jpg"
-    backgroundAlt="Rotaractors welcoming visitors on campus"
-    heroTitlePrimary="Let’s"
-    heroTitleAccent="Connect"
-    overviewTitlePrimary="Start a"
-    overviewTitleAccent="Conversation"
-    overviewSubtitle="Rotaract Club of UCSC · Contact & Partnerships"
-    tagline="“The door is always open.”"
-    subTagline="Whether you want to collaborate, volunteer, or learn more, we would love to hear from you."
-    metrics={[
-      { value: 'Thu', label: '5:30 PM Meetings' },
-      { value: 'UCSC', label: '35 Reid Ave, Colombo' },
-      { value: '8', label: 'Service Avenues' },
-      { value: '24h', label: 'Response Target' }
-    ]}
-    eyebrow="Reach Out"
-    leadParagraph="Good things often start with a hello. Reach out with a project idea, partnership proposal, sponsorship inquiry, or volunteering question and the right team will follow up."
-    secondaryParagraph="Visit us at the University of Colombo School of Computing Student Activity Centre or drop us a message anytime through our inquiry form."
-    actions={[
-      { label: 'Send a Message', href: '#contact-form', variant: 'primary' },
-      { label: 'Read FAQ', href: '#contact-faq', variant: 'secondary' }
-    ]}
-    contentClassName="bg-cream text-ink dark:bg-ink dark:text-white"
-  >
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const { scrollY } = useScroll();
+  const blurAmount = useTransform(scrollY, [0, 550], [0, 10]);
+  const brightnessAmount = useTransform(scrollY, [0, 550], [92, 34]);
+  const imageFilter = useTransform(
+    [blurAmount, brightnessAmount],
+    (values: (string | number)[]) =>
+      `blur(${values[0]}px) brightness(${values[1]}%) contrast(105%)`
+  );
+  const overlayOpacity = useTransform(scrollY, [0, 550], [0.22, 0.86]);
 
-    <section className="relative mx-auto max-w-6xl px-6 pt-14"><div className="grid gap-4 rounded-3xl sm:rounded-5xl border border-white/50 bg-white/85 p-4 shadow-soft backdrop-blur-xl dark:border-white/10 dark:bg-ink/85 grid-cols-2 sm:grid-cols-3 md:grid-cols-5">{details.map(({ title, text, icon: Icon }, index) => <Reveal key={title} delay={index * .05} className={index === 4 ? 'col-span-2 sm:col-span-1' : ''}><div className="rounded-3xl p-4 sm:p-5 transition hover:bg-navy-500/5 dark:hover:bg-white/5"><span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-navy-500/10 text-navy-500 dark:bg-gold/15 dark:text-gold"><Icon className="h-5 w-5" /></span><p className="mt-4 sm:mt-5 text-[11px] sm:text-xs font-bold uppercase tracking-[.14em] text-ink/45 dark:text-white/45">{title}</p><p className="mt-1 sm:mt-2 text-xs sm:text-sm font-semibold leading-5 sm:leading-6">{text}</p></div></Reveal>)}</div></section>
+  useEffect(() => {
+    const el = backdropRef.current;
+    if (!el) return;
+    let hidden = false;
+    const sync = () => {
+      const shouldHide = window.scrollY > window.innerHeight * 2.3;
+      if (shouldHide !== hidden) {
+        hidden = shouldHide;
+        el.style.visibility = shouldHide ? 'hidden' : 'visible';
+      }
+    };
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
+    };
+  }, []);
 
-    <section id="contact-form" className="relative scroll-mt-24 px-6 py-24 md:py-32"><Blob className="-left-20 top-16 h-80 w-80 bg-gold/25" /><div className="relative mx-auto grid max-w-6xl gap-12 md:grid-cols-[.9fr_1.1fr] md:items-start"><Reveal><p className="font-grotesk text-sm font-bold uppercase tracking-[.2em] text-navy-500 dark:text-gold">Start a conversation</p><h2 className="mt-4 font-display text-4xl font-bold leading-tight md:text-5xl">Good things often start with a hello.</h2><p className="mt-6 max-w-md leading-8 text-ink/60 dark:text-white/60">Tell us what brings you here. Whether it is a project idea, a volunteering question or a partnership opportunity, the right person will follow up.</p><div className="mt-10 rounded-4xl bg-ink p-6 text-white"><Globe2Icon className="h-6 w-6 text-gold" /><p className="mt-5 font-display text-xl font-bold">Need directions?</p><p className="mt-2 text-sm leading-6 text-white/60">We meet at UCSC in the heart of Colombo. Plan your visit before you arrive.</p><div className="mt-5 flex flex-wrap gap-3"><a href="https://www.google.com/maps/search/?api=1&query=University+of+Colombo+School+of+Computing" className="rounded-full bg-gold px-4 py-2.5 text-sm font-bold text-ink">Get directions</a><a href="https://www.google.com/maps/search/?api=1&query=University+of+Colombo+School+of+Computing" className="rounded-full border border-white/20 px-4 py-2.5 text-sm font-bold transition hover:border-gold hover:text-gold">Open in Maps</a></div><div className="mt-6 overflow-hidden rounded-3xl border border-white/10"><iframe title="University of Colombo School of Computing map" src="https://www.google.com/maps?q=University%20of%20Colombo%20School%20of%20Computing&output=embed" className="h-48 w-full grayscale contrast-125" loading="lazy" /></div></div></Reveal><Reveal delay={.1}><ContactForm /></Reveal></div></section>
+  return (
+    <main className="relative w-full bg-[#060606] text-white selection:bg-[#C5A047] selection:text-black">
+      {/* ── FIXED FULLSCREEN HERO BACKDROP ── */}
+      <div ref={backdropRef} className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+        <motion.div className="h-full w-full" style={{ filter: imageFilter }}>
+          <img
+            src={CONTACT_HERO_IMAGE}
+            alt="Rotaractors welcoming visitors on campus"
+            decoding="async"
+            fetchPriority="high"
+            className="h-full w-full object-cover"
+          />
+        </motion.div>
+        <motion.div
+          className="absolute inset-0 bg-black pointer-events-none"
+          style={{ opacity: overlayOpacity }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-40 bg-gradient-to-b from-black/85 via-black/40 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-80 sm:h-[420px] bg-gradient-to-t from-black/95 via-black/60 to-transparent"
+        />
+      </div>
 
-    <section className="bg-ink px-6 py-24 text-white md:py-32"><div className="mx-auto max-w-6xl"><Reveal className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end"><div><p className="font-grotesk text-sm font-bold uppercase tracking-[.2em] text-gold">Find us where you are</p><h2 className="mt-4 font-display text-4xl font-bold md:text-5xl">The social side of service.</h2></div><p className="max-w-sm text-sm leading-7 text-white/60">Follow the in-between moments, project updates and the people behind the work.</p></Reveal><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{socials.map(({ title, handle, icon: Icon, href }, index) => <Reveal key={title} delay={index * .06}><a href={href} className="group block rounded-4xl border border-white/10 bg-white/5 p-6 transition duration-500 hover:-translate-y-2 hover:bg-white/10 hover:shadow-glow"><Icon className="h-8 w-8 text-gold transition-transform duration-300 group-hover:scale-110" /><h3 className="mt-10 font-display text-2xl font-bold">{title}</h3><p className="mt-2 text-sm text-white/55">{handle}</p><span className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-gold">Follow along <ArrowRightIcon className="h-4 w-4" /></span></a></Reveal>)}</div></div></section>
+      {/* ── SECTION 1: FULLSCREEN HERO TITLE ── */}
+      <section className="relative z-20 flex min-h-screen w-full flex-col justify-end px-6 pb-8 sm:px-12 sm:pb-12 md:pb-16">
+        <div className="max-w-4xl drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: 0.2, ease: EASE }}
+          >
+            <h1 className="select-none font-cormorant text-4xl font-light uppercase leading-[1.08] tracking-[0.09em] text-white sm:text-5xl md:text-6xl lg:text-[4.75rem]">
+              Let’s
+              <br />
+              <span className="font-normal text-[#C5A047]">Connect</span>
+            </h1>
+          </motion.div>
+        </div>
+      </section>
 
-    <section id="contact-faq" className="mx-auto max-w-5xl scroll-mt-24 px-6 py-24 md:py-32"><Reveal className="mb-12 text-center"><p className="font-grotesk text-sm font-bold uppercase tracking-[.2em] text-navy-500 dark:text-gold">FAQ</p><h2 className="mt-4 font-display text-4xl font-bold md:text-5xl">A few helpful answers.</h2></Reveal><Reveal delay={.08}><FaqList /></Reveal></section>
+      {/* ── SECTION 2: DARK AREA — START A CONVERSATION + LOCATION, EMAIL, SOCIALS ── */}
+      <section className="relative z-20 flex min-h-screen w-full items-center px-6 py-28 sm:px-12 lg:py-36">
+        {/* Seamless fade into solid obsidian below */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#060606] to-transparent"
+        />
 
-    <section className="relative overflow-hidden bg-navy-500 px-6 py-24 text-white md:py-28"><div aria-hidden className="absolute -right-24 -top-20 h-96 w-96 rounded-full border-[48px] border-gold/20" /><div className="relative mx-auto flex max-w-6xl flex-col justify-between gap-8 md:flex-row md:items-end"><Reveal className="max-w-2xl"><p className="font-grotesk text-sm font-bold uppercase tracking-[.2em] text-gold">Collaboration starts here</p><h2 className="mt-4 font-display text-4xl font-bold leading-tight md:text-6xl">Let’s make an<br />impact together.</h2><p className="mt-5 leading-7 text-white/75">We welcome thoughtful partnerships, project collaborations and conversations that move communities forward.</p></Reveal><Reveal delay={.1}><a href="mailto:hello@rotaractucsc.org?subject=Partnership%20opportunity" className="inline-flex items-center gap-2 rounded-full bg-gold px-6 py-4 font-bold text-ink transition hover:-translate-y-1 hover:bg-white">Partner with us <ArrowRightIcon className="h-4 w-4" /></a></Reveal></div></section>
-  </EditorialPageHero>;
+        <div className="relative mx-auto w-full max-w-7xl">
+          <motion.div
+            initial={{ opacity: 0, y: 26 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.8, ease: EASE }}
+          >
+            <h2 className="font-cormorant text-4xl font-light uppercase leading-[1.08] tracking-[0.09em] text-white sm:text-5xl md:text-6xl lg:text-[4.5rem]">
+              Start a
+              <br />
+              <span className="font-normal text-[#C5A047]">Conversation</span>
+            </h2>
+            <p className="mt-4 font-cormorant text-sm uppercase tracking-[0.24em] text-white/60 sm:text-base">
+              Rotaract Club of UCSC · Contact &amp; Partnerships
+            </p>
+          </motion.div>
+
+          <motion.div
+            aria-hidden="true"
+            initial={{ scaleX: 0, opacity: 0 }}
+            whileInView={{ scaleX: 1, opacity: 1 }}
+            viewport={{ once: true, amount: 0.5 }}
+            transition={{ duration: 0.9, delay: 0.12, ease: EASE }}
+            className="my-12 h-px w-full origin-left bg-gradient-to-r from-[#C5A047]/65 via-white/15 to-transparent"
+          />
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {/* 01 · Location */}
+            <motion.div
+              initial={{ opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.7, delay: 0.05, ease: EASE }}
+              className="group flex flex-col justify-between rounded-3xl border border-white/12 bg-black/50 p-7 backdrop-blur-md transition-all duration-500 hover:-translate-y-1.5 hover:border-[#C5A047]/55 hover:bg-black/70"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#C5A047]/35 bg-[#C5A047]/10 text-[#C5A047]">
+                    <MapPin className="h-5 w-5" />
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40">
+                    01 · Location
+                  </span>
+                </div>
+                <h3 className="mt-7 font-cormorant text-2xl font-light uppercase tracking-[0.05em] text-white">
+                  University of Colombo School of Computing
+                </h3>
+                <p className="mt-3 text-sm leading-6 text-white/65">
+                  35 Reid Avenue, Colombo 00700, Sri Lanka
+                </p>
+              </div>
+              <a
+                href={MAPS_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-8 inline-flex w-fit items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C5A047] transition-colors hover:text-[#E4CC7F]"
+              >
+                <span>Open in Maps</span>
+                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </a>
+            </motion.div>
+
+            {/* 02 · Email */}
+            <motion.div
+              initial={{ opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.7, delay: 0.14, ease: EASE }}
+              className="group flex flex-col justify-between rounded-3xl border border-white/12 bg-black/50 p-7 backdrop-blur-md transition-all duration-500 hover:-translate-y-1.5 hover:border-[#C5A047]/55 hover:bg-black/70"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#C5A047]/35 bg-[#C5A047]/10 text-[#C5A047]">
+                    <Mail className="h-5 w-5" />
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40">
+                    02 · Email
+                  </span>
+                </div>
+                <h3 className="mt-7 font-cormorant text-2xl font-light uppercase tracking-[0.05em] text-white">
+                  Direct Inbox
+                </h3>
+                <a
+                  href={`mailto:${CLUB_EMAIL}`}
+                  className="mt-3 block break-all text-sm leading-6 text-white/75 transition-colors hover:text-[#E4CC7F]"
+                >
+                  {CLUB_EMAIL}
+                </a>
+              </div>
+              <a
+                href={`mailto:${CLUB_EMAIL}`}
+                className="mt-8 inline-flex w-fit items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C5A047] transition-colors hover:text-[#E4CC7F]"
+              >
+                <span>Write to us</span>
+                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </a>
+            </motion.div>
+
+            {/* 03 · Social Media */}
+            <motion.div
+              initial={{ opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.7, delay: 0.23, ease: EASE }}
+              className="group flex flex-col justify-between rounded-3xl border border-white/12 bg-black/50 p-7 backdrop-blur-md transition-all duration-500 hover:-translate-y-1.5 hover:border-[#C5A047]/55 hover:bg-black/70"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#C5A047]/35 bg-[#C5A047]/10 text-[#C5A047]">
+                    <Share2 className="h-5 w-5" />
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40">
+                    03 · Social Media
+                  </span>
+                </div>
+                <h3 className="mt-7 font-cormorant text-2xl font-light uppercase tracking-[0.05em] text-white">
+                  Connect With Us
+                </h3>
+                <div className="mt-4 grid grid-cols-2 gap-2.5">
+                  {SOCIALS.map(({ name, handle, href, Icon }) => (
+                    <a
+                      key={name}
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="group/soc flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2.5 transition-all duration-300 hover:border-[#C5A047]/60 hover:bg-[#C5A047]/10"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Icon className="h-4 w-4 shrink-0 text-[#C5A047]" />
+                        <div className="min-w-0">
+                          <p className="truncate text-[11px] font-semibold text-white">{name}</p>
+                          <p className="truncate font-mono text-[9px] text-white/50">{handle}</p>
+                        </div>
+                      </div>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-white/35 transition-all duration-300 group-hover/soc:translate-x-0.5 group-hover/soc:-translate-y-0.5 group-hover/soc:text-[#C5A047]" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 3: SCROLL-DRIVEN "LET'S TALK" ZOOM-OUT FROM TOP ── */}
+      <LetsTalkZoomSection />
+    </main>
+  );
 }
