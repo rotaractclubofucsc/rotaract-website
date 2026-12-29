@@ -348,28 +348,35 @@ export function Avenues() {
     <section
       id="avenues"
       aria-label="Eight Avenues of Service"
-      className="relative z-20 w-full overflow-x-clip bg-black pt-20 pb-24 text-[#ECECE8] sm:pt-28 sm:pb-32"
+      className="relative z-20 w-full overflow-x-clip bg-black pt-16 pb-24 text-[#ECECE8] sm:pt-24 sm:pb-32"
     >
-      {/* Top Editorial Header */}
+      {/* Centered Editorial Header */}
       <div
         ref={headerRef}
-        className="mx-auto w-full max-w-[1440px] px-6 pb-12 will-change-[opacity] sm:px-10 sm:pb-16 lg:px-16 lg:pb-20"
+        className="mx-auto w-full max-w-4xl px-6 pb-12 text-center will-change-[opacity] sm:px-10 sm:pb-16 lg:pb-20"
       >
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(240px,40%)_1fr_84px] md:items-start lg:grid-cols-[minmax(280px,42%)_1fr_104px] lg:gap-10">
-          <div className="flex items-center gap-2.5 pt-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
-            <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-gold">
-              Avenues
-            </span>
-          </div>
-
-          <h2 className="font-cormorant text-3xl font-light uppercase leading-[1.08] tracking-[0.06em] sm:text-4xl lg:text-[3.1rem]">
-            <span className="block text-[#ECECE8]">Eight Avenues</span>
-            <span className="block text-gold">of Service</span>
-          </h2>
-
-          <div className="hidden md:block" aria-hidden="true" />
+        <div className="inline-flex items-center justify-center gap-3">
+          <span
+            className="h-px w-8 bg-gradient-to-r from-transparent to-gold/55 sm:w-12"
+            aria-hidden="true"
+          />
+          <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-gold">
+            ◆ &nbsp;Our Avenues
+          </span>
+          <span
+            className="h-px w-8 bg-gradient-to-l from-transparent to-gold/55 sm:w-12"
+            aria-hidden="true"
+          />
         </div>
+
+        <h2 className="mt-4 font-cormorant text-3xl font-light uppercase leading-[1.08] tracking-[0.08em] sm:text-4xl md:text-5xl">
+          <span className="text-[#ECECE8]">Eight Avenues </span>
+          <span className="text-gold">of Service</span>
+        </h2>
+
+        <p className="mx-auto mt-3 max-w-xl font-cormorant text-base italic tracking-wide text-[#ECECE8]/55 sm:text-lg">
+          Eight pillars of fellowship, leadership, and lasting impact.
+        </p>
       </div>
 
       {/* Stacked Scroll-Reveal Rows */}

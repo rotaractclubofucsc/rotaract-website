@@ -1,4 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 
 export interface DriftWallItem {
   image: string;
@@ -23,6 +31,7 @@ interface DriftWallProps {
   variance?: number;
   parallax?: number;
   pauseOnHover?: boolean;
+  interactive?: boolean;
   lift?: number;
   fade?: number;
   dim?: number;
@@ -30,7 +39,7 @@ interface DriftWallProps {
   grayscale?: boolean;
   offsetX?: number;
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 }
 
 const columnFactor = (index: number, variance: number) => {
@@ -58,6 +67,7 @@ export default function DriftWall({
   variance = 0.45,
   parallax = 0.6,
   pauseOnHover = false,
+  interactive = true,
   lift = 64,
   fade = 0.6,
   dim = 0.55,
@@ -91,9 +101,10 @@ export default function DriftWall({
     return cols.map((column) => (column.length ? column : items.slice(0, 1)));
   }, [items, columns]);
 
-  const wallScale = containerWidth > 0 && containerWidth < 640
-    ? Math.max(0.58, containerWidth / 640)
-    : 1;
+  const wallScale =
+    containerWidth > 0 && containerWidth < 640
+      ? Math.max(0.58, containerWidth / 640)
+      : 1;
   const scaledTileWidth = tileWidth * wallScale;
   const scaledTileHeight = tileHeight * wallScale;
   const scaledGap = gap * wallScale;
@@ -163,6 +174,11 @@ export default function DriftWall({
     [tilt, turn, roll, depth, offsetX]
   );
 
+  // Set static 3D plane transform once on mount or prop changes
+  useEffect(() => {
+    applyPlaneTransform(0, 0);
+  }, [applyPlaneTransform]);
+
   useEffect(() => {
     if (!isVisible) return undefined;
 
@@ -171,18 +187,21 @@ export default function DriftWall({
       const delta = Math.min(0.05, Math.max(0, timestamp - lastTsRef.current) / 1000);
       lastTsRef.current = timestamp;
 
-      const maxTilt = parallax * 8;
-      const targetX = pointerRef.current.x * maxTilt;
-      const targetY = -pointerRef.current.y * maxTilt;
-      const damping = 1 - Math.exp(-delta / 0.12);
-      pointerDampedRef.current.x += (targetX - pointerDampedRef.current.x) * damping;
-      pointerDampedRef.current.y += (targetY - pointerDampedRef.current.y) * damping;
-      applyPlaneTransform(pointerDampedRef.current.x, pointerDampedRef.current.y);
+      // Only update 3D plane transform per frame when parallax is enabled
+      if (interactive && parallax > 0 && !reduced) {
+        const maxTilt = parallax * 8;
+        const targetX = pointerRef.current.x * maxTilt;
+        const targetY = -pointerRef.current.y * maxTilt;
+        const damping = 1 - Math.exp(-delta / 0.12);
+        pointerDampedRef.current.x += (targetX - pointerDampedRef.current.x) * damping;
+        pointerDampedRef.current.y += (targetY - pointerDampedRef.current.y) * damping;
+        applyPlaneTransform(pointerDampedRef.current.x, pointerDampedRef.current.y);
+      }
 
       columnMeta.forEach((meta, column) => {
         const track = trackRefs.current[column];
         if (!track) return;
-        const paused = wallHoveredRef.current && pauseOnHover;
+        const paused = interactive && wallHoveredRef.current && pauseOnHover;
         const factor = paused ? 0 : 1;
         const target = reduced ? 0 : baseVelocities[column] * factor;
         const easing = 1 - Math.exp(-delta / (target === 0 ? 0.16 : 0.28));
@@ -202,7 +221,16 @@ export default function DriftWall({
       rafRef.current = null;
       lastTsRef.current = null;
     };
-  }, [applyPlaneTransform, baseVelocities, columnMeta, isVisible, parallax, pauseOnHover, reduced]);
+  }, [
+    applyPlaneTransform,
+    baseVelocities,
+    columnMeta,
+    interactive,
+    isVisible,
+    parallax,
+    pauseOnHover,
+    reduced,
+  ]);
 
   const activate = useCallback((id: string, column: number) => {
     activeIdRef.current = id;
@@ -217,7 +245,8 @@ export default function DriftWall({
   }, []);
 
   const handlePointerMove = useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!interactive) return;
       const rect = containerRef.current?.getBoundingClientRect();
       if (!rect) return;
       if (parallax > 0 && !reduced) {
@@ -233,7 +262,7 @@ export default function DriftWall({
       if (!id || id === activeIdRef.current) return;
       activate(id, Number(tile.getAttribute('data-col')));
     },
-    [activate, parallax, reduced]
+    [activate, interactive, parallax, reduced]
   );
 
   const cssVars = useMemo(
@@ -245,36 +274,71 @@ export default function DriftWall({
         '--dw-radius': `${scaledRadius}px`,
         '--dw-lift': `${lift}px`,
         '--dw-dim': dim,
-        '--dw-gray': grayscale ? 1 : 0,
         '--dw-overlay': overlayColor,
-        '--dw-edge': `${Math.max(0, (1 - fade) * 100)}%`,
         perspective: `${perspective}px`,
         perspectiveOrigin: '50% 50%',
-        WebkitMaskImage:
-          'radial-gradient(ellipse 78% 82% at 50% 46%, #000 var(--dw-edge), transparent 100%), linear-gradient(to top, #000 var(--dw-edge), transparent 100%)',
-        maskImage:
-          'radial-gradient(ellipse 78% 82% at 50% 46%, #000 var(--dw-edge), transparent 100%), linear-gradient(to top, #000 var(--dw-edge), transparent 100%)',
         ...style,
-      } as React.CSSProperties),
-    [scaledTileWidth, scaledTileHeight, scaledGap, scaledRadius, lift, dim, grayscale, overlayColor, fade, perspective, style]
+      } as CSSProperties),
+    [scaledTileWidth, scaledTileHeight, scaledGap, scaledRadius, lift, dim, overlayColor, perspective, style]
   );
+
+  const vignetteStyle = useMemo<CSSProperties>(
+    () => ({
+      background: `radial-gradient(ellipse 78% 82% at 50% 46%, transparent ${Math.max(
+        0,
+        (1 - fade) * 80
+      )}%, rgba(0,0,0,0.88) 100%)`,
+    }),
+    [fade]
+  );
+
+  const imgFilterClass = grayscale ? '[filter:grayscale(1)_saturate(0.92)]' : '';
 
   const renderTile = (item: DriftWallItem, id: string, column: number) => {
     const inner = (
-      <span className="pointer-events-none absolute inset-[calc(var(--dw-gap)/2)] block overflow-hidden rounded-[var(--dw-radius)] bg-[#0b0b12] opacity-[var(--dw-dim)] transition-[transform,opacity,box-shadow] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-[.is-active]/tile:opacity-100 group-[.is-active]/tile:[transform:translateZ(var(--dw-lift))] group-[.is-active]/tile:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.7)] group-focus-visible/tile:opacity-100 group-focus-visible/tile:[transform:translateZ(var(--dw-lift))]">
+      <span
+        className={`pointer-events-none absolute inset-[calc(var(--dw-gap)/2)] block overflow-hidden rounded-[var(--dw-radius)] bg-[#0b0b12] opacity-[var(--dw-dim)] ${
+          interactive
+            ? 'transition-[transform,opacity,box-shadow] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-[.is-active]/tile:opacity-100 group-[.is-active]/tile:[transform:translateZ(var(--dw-lift))] group-[.is-active]/tile:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.7)] group-focus-visible/tile:opacity-100 group-focus-visible/tile:[transform:translateZ(var(--dw-lift))]'
+            : ''
+        }`}
+      >
         <img
           src={item.image}
           alt={item.title ?? ''}
-          loading="lazy"
+          loading="eager"
           decoding="async"
           draggable={false}
-          className="block h-full w-full select-none object-cover [filter:grayscale(var(--dw-gray))_saturate(0.92)] transition-[filter] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-[.is-active]/tile:[filter:grayscale(0)_saturate(1.05)] group-focus-visible/tile:[filter:grayscale(0)_saturate(1.05)]"
+          className={`block h-full w-full select-none object-cover ${imgFilterClass} ${
+            interactive
+              ? 'transition-[filter] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-[.is-active]/tile:[filter:grayscale(0)_saturate(1.05)] group-focus-visible/tile:[filter:grayscale(0)_saturate(1.05)]'
+              : ''
+          }`}
         />
-        <span className="pointer-events-none absolute inset-0 bg-[var(--dw-overlay)] opacity-[0.42] transition-opacity duration-[420ms] group-[.is-active]/tile:opacity-0" aria-hidden="true" />
+        <span
+          className={`pointer-events-none absolute inset-0 bg-[var(--dw-overlay)] opacity-[0.42] ${
+            interactive ? 'transition-opacity duration-[420ms] group-[.is-active]/tile:opacity-0' : ''
+          }`}
+          aria-hidden="true"
+        />
       </span>
     );
+
+    if (!interactive) {
+      return (
+        <div
+          key={id}
+          className="relative block h-[calc(var(--dw-tile-h)+var(--dw-gap))] w-full flex-none"
+        >
+          {inner}
+        </div>
+      );
+    }
+
     const commonProps = {
-      className: `group/tile relative block h-[calc(var(--dw-tile-h)+var(--dw-gap))] w-full flex-none cursor-pointer outline-none ${activeId === id ? 'is-active' : ''}`,
+      className: `group/tile relative block h-[calc(var(--dw-tile-h)+var(--dw-gap))] w-full flex-none cursor-pointer outline-none ${
+        activeId === id ? 'is-active' : ''
+      }`,
       'data-tile-id': id,
       'data-col': column,
       onFocus: () => activate(id, column),
@@ -282,9 +346,17 @@ export default function DriftWall({
     };
 
     if (item.href) {
-      return <a key={id} href={item.href} target="_blank" rel="noreferrer noopener" {...commonProps}>{inner}</a>;
+      return (
+        <a key={id} href={item.href} target="_blank" rel="noreferrer noopener" {...commonProps}>
+          {inner}
+        </a>
+      );
     }
-    return <div key={id} tabIndex={0} role="button" aria-label={item.title ?? 'Gallery tile'} {...commonProps}>{inner}</div>;
+    return (
+      <div key={id} tabIndex={0} role="button" aria-label={item.title ?? 'Gallery tile'} {...commonProps}>
+        {inner}
+      </div>
+    );
   };
 
   return (
@@ -292,30 +364,64 @@ export default function DriftWall({
       ref={containerRef}
       className={`relative h-full w-full overflow-hidden ${className}`}
       style={cssVars}
-      onPointerMove={handlePointerMove}
-      onPointerEnter={() => { wallHoveredRef.current = true; }}
-      onPointerLeave={() => {
-        wallHoveredRef.current = false;
-        pointerRef.current = { x: 0, y: 0 };
-        release();
-      }}
+      onPointerMove={interactive ? handlePointerMove : undefined}
+      onPointerEnter={
+        interactive
+          ? () => {
+              wallHoveredRef.current = true;
+            }
+          : undefined
+      }
+      onPointerLeave={
+        interactive
+          ? () => {
+              wallHoveredRef.current = false;
+              pointerRef.current = { x: 0, y: 0 };
+              release();
+            }
+          : undefined
+      }
       role="group"
       aria-label="Drifting wall of gallery tiles"
     >
-      <div ref={planeRef} className="absolute left-1/2 top-1/2 flex cursor-pointer flex-row [transform-style:preserve-3d] [transform-origin:50%_50%] will-change-transform">
+      <div
+        ref={planeRef}
+        className={`absolute left-1/2 top-1/2 flex flex-row [transform-style:preserve-3d] [transform-origin:50%_50%] will-change-transform ${
+          interactive ? 'cursor-pointer' : 'pointer-events-none'
+        }`}
+      >
         {columnItems.map((columnItemsForColumn, column) => {
           const meta = columnMeta[column];
           return (
-            <div className="relative w-[calc(var(--dw-tile-w)+var(--dw-gap))] [transform-style:preserve-3d]" key={`column-${column}`}>
-              <div className="flex flex-col [transform-style:preserve-3d] will-change-transform" ref={(element) => { trackRefs.current[column] = element; }}>
+            <div
+              className="relative w-[calc(var(--dw-tile-w)+var(--dw-gap))] [transform-style:preserve-3d]"
+              key={`column-${column}`}
+            >
+              <div
+                className="flex flex-col [transform-style:preserve-3d] will-change-transform"
+                ref={(element) => {
+                  trackRefs.current[column] = element;
+                }}
+              >
                 {Array.from({ length: meta.copies }).flatMap((_, copyIndex) =>
-                  columnItemsForColumn.map((item, itemIndex) => renderTile(item, `${column}-${copyIndex}-${itemIndex}`, column))
+                  columnItemsForColumn.map((item, itemIndex) =>
+                    renderTile(item, `${column}-${copyIndex}-${itemIndex}`, column)
+                  )
                 )}
               </div>
             </div>
           );
         })}
       </div>
+
+      {/* Lightweight GPU-composited radial vignette replacing dual CSS alpha masks */}
+      {fade > 0 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10"
+          style={vignetteStyle}
+        />
+      )}
     </div>
   );
 }

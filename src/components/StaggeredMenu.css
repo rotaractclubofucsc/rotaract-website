@@ -113,12 +113,20 @@
   pointer-events: auto;
 }
 
+.staggered-menu-panel[aria-hidden='true'] {
+  pointer-events: none;
+}
+
 .staggered-menu-list {
   display: grid;
   gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.staggered-menu-list li {
+  overflow: hidden;
 }
 
 .staggered-menu-list a {
