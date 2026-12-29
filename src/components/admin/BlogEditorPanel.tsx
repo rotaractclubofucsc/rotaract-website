@@ -72,8 +72,8 @@ const COVER_PRESETS = [
   { label: 'Achieve Beyond', url: '/assets/projects/achieve-beyond.jpg' },
   { label: 'Manudam Viyamana', url: '/assets/projects/manudam-viyamana.jpg' },
   { label: 'Reid Shadows', url: '/assets/events/reid-shadows-2.jpg' },
-  { label: 'Prof. Development', url: '/assets/avenues/professional_development.png' },
-  { label: 'Intl. Relations', url: '/assets/avenues/international_relations.png' }
+  { label: 'Prof. Development', url: '/assets/avenues/professional_development.webp' },
+  { label: 'Intl. Relations', url: '/assets/avenues/international_relations.webp' }
 ];
 
 export function BlogEditorPanel({
@@ -99,7 +99,7 @@ export function BlogEditorPanel({
   const defaultAuthor = authors[0] || {
     name: 'Rtr. Editorial Lead',
     role: 'Director of Public Relations',
-    avatar: '/assets/leadership/exco/editor1.png',
+    avatar: '/assets/leadership/exco/editor1.webp',
     bio: 'Contributing writer for the Rotaract Club of UCSC.'
   };
 

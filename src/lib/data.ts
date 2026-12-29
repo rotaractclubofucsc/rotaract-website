@@ -77,7 +77,7 @@ export const PROJECTS: Project[] = [
     date: 'Jul 2026',
     description:
       "FrameLab is a practical workshop designed to enhance participants' video editing skills by introducing industry-standard tools, creative techniques, and storytelling principles for producing engaging digital content.",
-    image: "/assets/projects/frameLab.png",
+    image: "/assets/projects/frameLab.webp",
     status: 'Completed'
   }
 ];
@@ -300,14 +300,14 @@ export const TESTIMONIALS: Testimonial[] = [
     role: 'President',
     quote:
       'Leadership in Rotaract is about empowering every young mind to step forward, turn vision into collective action, and create lasting impact across our community. Together, we build a future driven by service, passion, and purpose.',
-    image: '/assets/leadership/exco/president.png'
+    image: '/assets/leadership/exco/president.webp'
   },
   {
     name: 'Rtr. Murshid Akram',
     role: 'IPP',
     quote:
       'Every project, big or small, reminds me why we do this: to serve with purpose and uplift the people around us. It was an honor to be a part of the Rotaract Club of UCSC',
-    image: '/assets/leadership/exco/IPP.png',
+    image: '/assets/leadership/exco/IPP.webp',
     subtitle: 'IPP (Past President 2025-26) • Rotaract Club of UCSC'
   },
   {
@@ -315,7 +315,7 @@ export const TESTIMONIALS: Testimonial[] = [
     role: 'Secretary',
     quote:
       'Behind every impactful initiative lies a foundation of dedication, transparent communication, and unwavering fellowship. Serving as the heartbeat of our club means ensuring every member is valued and every milestone remembered.',
-    image: '/assets/leadership/exco/secretary.png'
+    image: '/assets/leadership/exco/secretary.webp'
   }
 ];
 

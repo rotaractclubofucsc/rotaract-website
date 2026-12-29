@@ -108,11 +108,14 @@ create table if not exists public.leadership_members (
   quote text,
   bio text,
   linkedin_url text,
+  email text,
   facebook_url text,
   instagram_url text,
   order_index integer default 0,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
+
+alter table public.leadership_members add column if not exists email text;
 
 -- 4. GALLERY PHOTOS
 create table if not exists public.gallery_photos (

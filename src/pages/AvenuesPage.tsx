@@ -42,7 +42,7 @@ export function AvenuesPage() {
               <div className="group relative w-full max-w-[420px] overflow-hidden rounded-3xl border border-black/15 bg-white shadow-2xl">
                 <div className="aspect-[4/5] overflow-hidden">
                   <img
-                    src="/assets/avenues/international_relations.png"
+                    src="/assets/avenues/international_relations.webp"
                     alt="Rotaract UCSC Avenues Inkbleed Art"
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />

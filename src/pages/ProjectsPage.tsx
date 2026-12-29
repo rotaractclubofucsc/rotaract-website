@@ -10,7 +10,7 @@ import {
 } from '../lib/impactData';
 import { isSupabaseConfigured } from '../lib/supabase';
 
-const PROJECTS_HERO_IMAGE = '/assets/avenues/professional_development.png';
+const PROJECTS_HERO_IMAGE = '/assets/avenues/professional_development.webp';
 
 const STATEMENT_WORDS =
   'ROTARACTORS BRING SHARP PURPOSE AND DEEP EMPATHY TO BUILD LASTING INITIATIVES THAT UPLIFT EVERY COMMUNITY.'.split(
