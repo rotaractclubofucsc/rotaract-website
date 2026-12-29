@@ -325,7 +325,8 @@ export const PROJECT_CATALOG: ProjectCatalogItem[] = [
   collaboration: 'Rotary Club of Colombo Down Town',
   volunteers: 68,
   photos: 46,
-  likes: 165
+  likes: 165,
+  galleryAlbumId: 'ideas-motion'
 },
 {
   id: 'manudam-viyamana',
@@ -340,7 +341,8 @@ export const PROJECT_CATALOG: ProjectCatalogItem[] = [
   collaboration: 'Rotaract Club of UCSC',
   volunteers: 84,
   photos: 52,
-  likes: 198
+  likes: 198,
+  galleryAlbumId: 'hands-that-help'
 },
 {
   id: 'framelab',
@@ -355,7 +357,8 @@ export const PROJECT_CATALOG: ProjectCatalogItem[] = [
   collaboration: 'UCSC Media Unit',
   volunteers: 45,
   photos: 34,
-  likes: 182
+  likes: 182,
+  galleryAlbumId: 'ideas-motion'
 }];
 
 
