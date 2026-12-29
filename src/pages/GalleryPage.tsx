@@ -13,7 +13,7 @@ import { getGalleryAlbums, getGalleryPhotos, fetchGalleryPhotosFromSupabase, GAL
 
 const initialFilters: GalleryFilterValues = { query: '', event: 'all', avenue: 'all', year: 'all', album: 'all', project: 'all', tag: 'all', sort: 'Latest' };
 const quickTags = ['Community Service', 'Club Service', 'International Service', 'Professional Development', 'Finance', 'Public Relations', 'Sports & Recreational', 'Digital Services', 'Installation Ceremony', 'Fellowship', 'Conference', 'Workshop', 'Celebration'];
-const GALLERY_HERO_IMAGE = '/assets/avenues/public_relations.png';
+const GALLERY_HERO_IMAGE = '/assets/avenues/public_relations.webp';
 
 export function GalleryPage() {
   const [searchParams] = useSearchParams();

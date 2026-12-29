@@ -1,3 +1,5 @@
+import { normalizeOptimizedAssetPath } from './optimizeImagePath';
+
 export interface ArticleAuthor {
   name: string;
   role: string;
@@ -72,7 +74,7 @@ export const ARTICLES: Article[] = [
     authorDetails: {
       name: 'Rtr. Amara Fernando',
       role: 'Vice President (2025-26) · Rotaract Club of UCSC',
-      avatar: '/assets/leadership/exco/vicepresident1.png',
+      avatar: '/assets/leadership/exco/vicepresident1.webp',
       socials: {
         linkedin: 'https://linkedin.com',
         facebook: 'https://facebook.com',
@@ -131,7 +133,7 @@ If you are standing on the perimeter of our movement wondering whether you have 
     authorDetails: {
       name: 'Rtr. Dinuka Perera',
       role: 'Director of Community Service (2025-26)',
-      avatar: '/assets/leadership/directors/communityservicesdirector1.png',
+      avatar: '/assets/leadership/directors/communityservicesdirector1.webp',
       socials: {
         linkedin: 'https://linkedin.com',
         facebook: 'https://facebook.com'
@@ -181,7 +183,7 @@ The future of service is vibrant, grounded, and intensely collaborative. When yo
     authorDetails: {
       name: 'Rtr. Sanduni Silva',
       role: 'Project Co-Chair · Life Drops 2026',
-      avatar: '/assets/leadership/exco/assistantsecretary1.png',
+      avatar: '/assets/leadership/exco/assistantsecretary1.webp',
       socials: {
         linkedin: 'https://linkedin.com'
       }
@@ -226,7 +228,7 @@ Life Drops reminded every Rotaractor present why we choose to serve. A generous 
     authorDetails: {
       name: 'Rtr. Yasara Fernando',
       role: 'Director of Club Service (2025-26)',
-      avatar: '/assets/leadership/directors/clubservicesdirector2.png',
+      avatar: '/assets/leadership/directors/clubservicesdirector2.webp',
       socials: {
         linkedin: 'https://linkedin.com',
         instagram: 'https://instagram.com'
@@ -270,14 +272,14 @@ To build a club where every member feels ownership from day one, we dismantled c
     authorDetails: {
       name: 'Rtr. Tharushi Wickramasinghe',
       role: 'Director of Professional Development (2025-26)',
-      avatar: '/assets/leadership/directors/professionaldevelopmentdirector1.png',
+      avatar: '/assets/leadership/directors/professionaldevelopmentdirector1.webp',
       socials: {
         linkedin: 'https://linkedin.com'
       }
     },
     date: 'Nov 28, 2025',
     year: '2025',
-    image: '/assets/avenues/professional_development.png',
+    image: '/assets/avenues/professional_development.webp',
     imageCaption: 'Interactive panel discussion during the Achieve Beyond industry mentorship forum.',
     popular: 840,
     likes: 160,
@@ -309,14 +311,14 @@ The next generation does not need a script. It needs rooms where questions are w
     authorDetails: {
       name: 'Rtr. Savin Fernando',
       role: 'Director of International Service (2025-26)',
-      avatar: '/assets/leadership/directors/internationalservicesdirector.png',
+      avatar: '/assets/leadership/directors/internationalservicesdirector.webp',
       socials: {
         linkedin: 'https://linkedin.com'
       }
     },
     date: 'Oct 15, 2025',
     year: '2025',
-    image: '/assets/avenues/international_relations.png',
+    image: '/assets/avenues/international_relations.webp',
     imageCaption: 'Virtual summit and twin-club collaboration with overseas Rotaract partners.',
     popular: 760,
     likes: 142,
@@ -379,12 +381,12 @@ export async function fetchArticlesFromSupabase(): Promise<Article[] | null> {
       authorDetails: {
         name: String(row.author_name || ''),
         role: String(row.author_role || ''),
-        avatar: String(row.author_avatar || ''),
+        avatar: normalizeOptimizedAssetPath(String(row.author_avatar || '')),
         bio: row.author_bio ? String(row.author_bio) : undefined
       },
       date: String(row.published_date || ''),
       year: String(row.year || ''),
-      image: String(row.image_url || ''),
+      image: normalizeOptimizedAssetPath(String(row.image_url || '')),
       imageCaption: row.image_caption ? String(row.image_caption) : undefined,
       popular: Number(row.popular_views || 0),
       likes: Number(row.likes || 0),
@@ -420,7 +422,15 @@ export function getArticles(includePrivate = false): Article[] {
       // Fallback to static articles if localStorage is malformed
     }
   }
-  return includePrivate ? list : list.filter((item) => item.visibility !== 'private');
+  const normalized = list.map((item) => ({
+    ...item,
+    image: normalizeOptimizedAssetPath(item.image || ''),
+    authorDetails: {
+      ...item.authorDetails,
+      avatar: normalizeOptimizedAssetPath(item.authorDetails?.avatar || '')
+    }
+  }));
+  return includePrivate ? normalized : normalized.filter((item) => item.visibility !== 'private');
 }
 
 export interface ArticleStats {

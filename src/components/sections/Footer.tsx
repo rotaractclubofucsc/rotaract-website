@@ -105,7 +105,9 @@ export function Footer() {
         {layers.map(({ name, x, y, className, imgClass }) => (
           <motion.img
             key={name}
-            src={`/assets/footer/${name}.png`}
+            loading="lazy"
+            decoding="async"
+            src={`/assets/footer/${name}.webp`}
             alt=""
             aria-hidden="true"
             style={{ x, y }}
@@ -120,6 +122,8 @@ export function Footer() {
           <div>
             <div className="mb-4 flex items-center">
               <img
+                loading="lazy"
+                decoding="async"
                 src="/Logo-White-1.png"
                 alt="Rotaract Club of UCSC"
                 className="h-16 w-auto object-contain"

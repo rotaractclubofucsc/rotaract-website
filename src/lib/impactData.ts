@@ -1,3 +1,5 @@
+import { normalizeOptimizedAssetPath } from './optimizeImagePath';
+
 import {
   Globe2 as Globe2Icon,
   GraduationCap as GraduationCapIcon,
@@ -56,7 +58,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     tagline: 'The culture engine behind a connected club.',
     icon: UsersIcon,
     image: "/1e74bf3b-bd1e-4979-a2ae-f0d17883d4b4.jpg",
-    heroInkImage: "/assets/avenues/club_services.png",
+    heroInkImage: "/assets/avenues/club_services.webp",
     photoFrame: {
       main: "/assets/avenues/club-service-main.jpg",
       top: "/assets/avenues/club-service-top.jpg",
@@ -73,8 +75,8 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
       { title: 'Inclusivity & Culture', desc: 'Ensuring every new member finds a supportive home and an encouraging community.' }
     ],
     directorList: [
-      { name: 'Rtr. Dasuni De Silva', role: 'Director of Club Service', bio: 'Building fellowship through experiences that stay with people forever.', image: '/assets/leadership/directors/clubservicesdirector1.png' },
-      { name: 'Rtr. Nuha Fawzer', role: 'Director of Club Service', bio: 'Cultivating an inviting, family-like culture across every club event.', image: '/assets/leadership/directors/clubservicesdirector2.png' }
+      { name: 'Rtr. Dasuni De Silva', role: 'Director of Club Service', bio: 'Building fellowship through experiences that stay with people forever.', image: '/assets/leadership/directors/clubservicesdirector1.webp' },
+      { name: 'Rtr. Nuha Fawzer', role: 'Director of Club Service', bio: 'Cultivating an inviting, family-like culture across every club event.', image: '/assets/leadership/directors/clubservicesdirector2.webp' }
     ]
   },
   {
@@ -86,7 +88,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     tagline: 'Turning local care into collective action.',
     icon: HeartHandshakeIcon,
     image: "/d9bd489e-919e-405e-9ba0-68bc147e9344.jpg",
-    heroInkImage: "/assets/avenues/community_services.png",
+    heroInkImage: "/assets/avenues/community_services.webp",
     photoFrame: {
       main: "/assets/gallery/IMG_8449.webp",
       top: "/assets/gallery/NO_FUSION_0701_018.webp",
@@ -103,8 +105,8 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
       { title: 'Sustainable Community Care', desc: 'Developing enduring projects that empower local beneficiaries to flourish independently.' }
     ],
     directorList: [
-      { name: 'Rtr. Oshani Premachandra', role: 'Director of Community Service', bio: 'Guiding grassroots action with deep empathy and sustainable solutions.', image: '/assets/leadership/directors/communityservicesdirector1.png' },
-      { name: 'Rtr. Nadeeka Kaduwela', role: 'Director of Community Service', bio: 'Mobilizing volunteer power to uplift underprivileged communities across Sri Lanka.', image: '/assets/leadership/directors/communityservicesdirector2.png' }
+      { name: 'Rtr. Oshani Premachandra', role: 'Director of Community Service', bio: 'Guiding grassroots action with deep empathy and sustainable solutions.', image: '/assets/leadership/directors/communityservicesdirector1.webp' },
+      { name: 'Rtr. Nadeeka Kaduwela', role: 'Director of Community Service', bio: 'Mobilizing volunteer power to uplift underprivileged communities across Sri Lanka.', image: '/assets/leadership/directors/communityservicesdirector2.webp' }
     ]
   },
   {
@@ -116,7 +118,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     tagline: 'A local club with a global point of view.',
     icon: Globe2Icon,
     image: "/67a57244-695d-4354-86ae-42f897a404b4.jpg",
-    heroInkImage: "/assets/avenues/international_relations.png",
+    heroInkImage: "/assets/avenues/international_relations.webp",
     photoFrame: {
       main: "/assets/gallery/IMG_8232.webp",
       top: "/assets/gallery/NO_FUSION_0701_023.webp",
@@ -133,7 +135,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
       { title: 'World Peace & Diplomacy', desc: 'Encouraging youth dialogue around international cooperation and global citizenship.' }
     ],
     directorList: [
-      { name: 'Rtr. Hansika Edirisinghe', role: 'Director of International Service', bio: 'Fostering global partnerships and cross-cultural exchanges across the world.', image: '/assets/leadership/directors/internationalservicesdirector.png' }
+      { name: 'Rtr. Hansika Edirisinghe', role: 'Director of International Service', bio: 'Fostering global partnerships and cross-cultural exchanges across the world.', image: '/assets/leadership/directors/internationalservicesdirector.webp' }
     ]
   },
   {
@@ -145,7 +147,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     tagline: 'Growing capable leaders, together.',
     icon: GraduationCapIcon,
     image: "/7bd60e2b-0f1c-4507-9b7b-43763cc9d0f6.jpg",
-    heroInkImage: "/assets/avenues/professional_development.png",
+    heroInkImage: "/assets/avenues/professional_development.webp",
     photoFrame: {
       main: "/assets/gallery/1000198160.jpg.webp",
       top: "/assets/gallery/1000198164.jpg.webp",
@@ -162,8 +164,8 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
       { title: 'Leadership Masterclasses', desc: 'Intensive workshops on public speaking, project governance, and entrepreneurship.' }
     ],
     directorList: [
-      { name: 'Rtr. Sashik Thivanka', role: 'Director of Professional Development', bio: 'Opening doors to corporate mentors, essential skills, and brave new beginnings.', image: '/assets/leadership/directors/professionaldevelopmentdirector1.png' },
-      { name: 'Rtr. Yasuru Sandeepa', role: 'Director of Professional Development', bio: 'Empowering undergraduates with industry readiness and professional networking.', image: '/assets/leadership/directors/professionaldevelopmentdirector2.png' }
+      { name: 'Rtr. Sashik Thivanka', role: 'Director of Professional Development', bio: 'Opening doors to corporate mentors, essential skills, and brave new beginnings.', image: '/assets/leadership/directors/professionaldevelopmentdirector1.webp' },
+      { name: 'Rtr. Yasuru Sandeepa', role: 'Director of Professional Development', bio: 'Empowering undergraduates with industry readiness and professional networking.', image: '/assets/leadership/directors/professionaldevelopmentdirector2.webp' }
     ]
   },
   {
@@ -175,7 +177,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     tagline: 'Giving every act of service a voice.',
     icon: MegaphoneIcon,
     image: "/6cd30f0e-0ef7-4660-8a0d-f31ff0b33536.jpg",
-    heroInkImage: "/assets/avenues/public_relations.png",
+    heroInkImage: "/assets/avenues/public_relations.webp",
     photoFrame: {
       main: "/assets/gallery/1000198166.jpg.webp",
       top: "/assets/gallery/1000198165.jpg.webp",
@@ -192,8 +194,8 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
       { title: 'Media Relations & Press', desc: 'Securing national news publications and digital partnerships for major club initiatives.' }
     ],
     directorList: [
-      { name: 'Rtr. Ashini Dasanayaka', role: 'Director of Public Relations', bio: 'Crafting captivating public narratives that elevate the club’s voice and prestige.', image: '/assets/leadership/directors/publicrelationsdirector1.png' },
-      { name: 'Rtr. Isum Hansana', role: 'Director of Public Relations', bio: 'Amplifying public resonance and digital branding across diverse platforms.', image: '/assets/leadership/directors/publicrelationsdirector2.png' }
+      { name: 'Rtr. Ashini Dasanayaka', role: 'Director of Public Relations', bio: 'Crafting captivating public narratives that elevate the club’s voice and prestige.', image: '/assets/leadership/directors/publicrelationsdirector1.webp' },
+      { name: 'Rtr. Isum Hansana', role: 'Director of Public Relations', bio: 'Amplifying public resonance and digital branding across diverse platforms.', image: '/assets/leadership/directors/publicrelationsdirector2.webp' }
     ]
   },
   {
@@ -205,7 +207,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     tagline: 'Shared play. Stronger bonds.',
     icon: TrophyIcon,
     image: "/9ea0281f-b406-40be-843a-2f5feee2eadb.jpg",
-    heroInkImage: "/assets/avenues/sports.png",
+    heroInkImage: "/assets/avenues/sports.webp",
     photoFrame: {
       main: "/assets/gallery/NO_FUSION_0721_124.webp",
       top: "/assets/gallery/NO_FUSION_0721_137.webp",
@@ -222,8 +224,8 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
       { title: 'E-Sports & Virtual Gaming', desc: 'Hosting competitive collegiate gaming championships with district-wide participation.' }
     ],
     directorList: [
-      { name: 'Rtr. Oshadha Dhananjaya', role: 'Director of Sports & Recreation', bio: 'Sparking energy, athletic spirit, and mental wellness through active events.', image: '/assets/leadership/directors/sportsandrecreationalactivitiesdirector1.png' },
-      { name: 'Rtr. Siyumi Vihansha', role: 'Director of Sports & Recreation', bio: 'Encouraging healthy living, tournament excitement, and team bonding.', image: '/assets/leadership/directors/sportsandrecreationalactivitiesdirector2.png' }
+      { name: 'Rtr. Oshadha Dhananjaya', role: 'Director of Sports & Recreation', bio: 'Sparking energy, athletic spirit, and mental wellness through active events.', image: '/assets/leadership/directors/sportsandrecreationalactivitiesdirector1.webp' },
+      { name: 'Rtr. Siyumi Vihansha', role: 'Director of Sports & Recreation', bio: 'Encouraging healthy living, tournament excitement, and team bonding.', image: '/assets/leadership/directors/sportsandrecreationalactivitiesdirector2.webp' }
     ]
   },
   {
@@ -235,7 +237,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     tagline: 'Sustaining purpose with smart stewardship.',
     icon: WalletIcon,
     image: "/3f14fe35-b548-4965-8c3f-3b2cfbb4f675.jpg",
-    heroInkImage: "/assets/avenues/finance.png",
+    heroInkImage: "/assets/avenues/finance.webp",
     photoFrame: {
       main: "/assets/gallery/NO_FUSION_0723_033_(1).webp",
       top: "/assets/gallery/NO_FUSION_0723_033_(2).webp",
@@ -252,8 +254,8 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
       { title: 'Creative Fundraising', desc: 'Designing high-yield merchandise, ticketed charity galas, and digital fundraisers.' }
     ],
     directorList: [
-      { name: 'Rtr. Chanuki Perera', role: 'Director of Finance', bio: 'Ensuring financial accuracy, strategic fundraising, and budget stability.', image: '/assets/leadership/directors/financedirector1.png' },
-      { name: 'Rtr. Dulki Savindya', role: 'Director of Finance', bio: 'Managing financial resources with precision, foresight, and accountability.', image: '/assets/leadership/directors/financedirector2.png' }
+      { name: 'Rtr. Chanuki Perera', role: 'Director of Finance', bio: 'Ensuring financial accuracy, strategic fundraising, and budget stability.', image: '/assets/leadership/directors/financedirector1.webp' },
+      { name: 'Rtr. Dulki Savindya', role: 'Director of Finance', bio: 'Managing financial resources with precision, foresight, and accountability.', image: '/assets/leadership/directors/financedirector2.webp' }
     ]
   },
   {
@@ -265,7 +267,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     tagline: 'Crafting the club’s digital heartbeat.',
     icon: MonitorSmartphoneIcon,
     image: "/275ad849-1b14-4559-a11c-460d2229c27b.jpg",
-    heroInkImage: "/assets/avenues/digital_services.png",
+    heroInkImage: "/assets/avenues/banners/digital-services.jpg",
     photoFrame: {
       main: "/assets/gallery/IMG_8211.webp",
       top: "/assets/gallery/1000198159.jpg.webp",
@@ -282,7 +284,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
       { title: 'Tech Enablement & Automation', desc: 'Building internal tools, bots, and digital registration systems for seamless operations.' }
     ],
     directorList: [
-      { name: 'Rtr. Isuru Udayanga', role: 'Director of Digital Services', bio: 'Building modern web architectures and digital tools for the club ecosystem.', image: '/assets/leadership/directors/digitalservicesdirector.png' }
+      { name: 'Rtr. Isuru Udayanga', role: 'Director of Digital Services', bio: 'Building modern web architectures and digital tools for the club ecosystem.', image: '/assets/leadership/directors/digitalservicesdirector.webp' }
     ]
   }
 ];
@@ -350,7 +352,7 @@ export const PROJECT_CATALOG: ProjectCatalogItem[] = [
   avenue: 'Professional Development',
   date: 'Jul 2026',
   description: "FrameLab is a practical workshop designed to enhance participants' video editing skills by introducing industry-standard tools, creative techniques, and storytelling principles for producing engaging digital content.",
-  image: '/assets/projects/frameLab.png',
+  image: '/assets/projects/frameLab.webp',
   status: 'Completed',
   category: 'Media & Editing',
   year: '2026',
@@ -367,13 +369,13 @@ export const CLUB_DIRECTORS = [
   name: 'Rtr. Dasuni De Silva',
   role: 'Director of Club Service',
   bio: 'A people-first organiser who believes the best club culture is built in the small, thoughtful moments.',
-  image: '/assets/leadership/directors/clubservicesdirector1.png'
+  image: '/assets/leadership/directors/clubservicesdirector1.webp'
 },
 {
   name: 'Rtr. Nuha Fawzer',
   role: 'Director of Club Service',
   bio: 'Cultivating an inviting, family-like culture across every club event.',
-  image: '/assets/leadership/directors/clubservicesdirector2.png'
+  image: '/assets/leadership/directors/clubservicesdirector2.webp'
 }];
 
 
@@ -405,7 +407,7 @@ export async function fetchProjectsFromSupabase(): Promise<ProjectCatalogItem[] 
     avenue: String(row.avenue || ''),
     date: String(row.date || ''),
     description: String(row.description || ''),
-    image: String(row.image_url || ''),
+    image: normalizeOptimizedAssetPath(String(row.image_url || '')),
     status: row.status === 'Ongoing' ? 'Ongoing' : 'Completed',
     category: String(row.category || 'Community Aid'),
     year: String(row.year || ''),
@@ -440,5 +442,9 @@ export function getProjects(includePrivate = false): ProjectCatalogItem[] {
       // Fallback to static catalog
     }
   }
-  return includePrivate ? list : list.filter((item) => item.visibility !== 'private');
+  const normalized = list.map((item) => ({
+    ...item,
+    image: normalizeOptimizedAssetPath(item.image || '')
+  }));
+  return includePrivate ? normalized : normalized.filter((item) => item.visibility !== 'private');
 }

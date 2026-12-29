@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { normalizeOptimizedAssetPath } from '../../lib/optimizeImagePath';
 
 export interface HeroMetric {
   value: string;
@@ -56,8 +57,9 @@ export function EditorialPageHero({
   children,
   contentClassName
 }: EditorialPageHeroProps) {
+  const backdropRef = useRef<HTMLDivElement | null>(null);
   const { scrollY } = useScroll();
-  const blurAmount = useTransform(scrollY, [0, 550], [0, 22]);
+  const blurAmount = useTransform(scrollY, [0, 550], [0, 10]);
   const brightnessAmount = useTransform(scrollY, [0, 550], [92, 42]);
   const imageFilter = useTransform(
     [blurAmount, brightnessAmount],
@@ -66,19 +68,44 @@ export function EditorialPageHero({
   );
   const overlayOpacity = useTransform(scrollY, [0, 550], [0.2, 0.82]);
 
+  useEffect(() => {
+    const el = backdropRef.current;
+    if (!el) return;
+    let hidden = false;
+    const sync = () => {
+      const shouldHide = window.scrollY > window.innerHeight * 2.15;
+      if (shouldHide !== hidden) {
+        hidden = shouldHide;
+        el.style.visibility = shouldHide ? 'hidden' : 'visible';
+      }
+    };
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
+    };
+  }, []);
+
+  const resolvedBg = normalizeOptimizedAssetPath(backgroundImage);
+  const resolvedFallback = fallbackImage ? normalizeOptimizedAssetPath(fallbackImage) : undefined;
+
   return (
     <main className="relative w-full bg-black text-white selection:bg-[#C5A047] selection:text-black">
       {/* ── FIXED FULL-SCREEN HERO BACKGROUND WITH BLUR & DARKEN ON SCROLL ── */}
-      <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+      <div ref={backdropRef} className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
         <motion.div className="h-full w-full" style={{ filter: imageFilter }}>
           <img
-            src={backgroundImage}
+            src={resolvedBg}
             alt={backgroundAlt}
+            decoding="async"
+            fetchPriority="high"
             className="h-full w-full object-cover"
             onError={
-              fallbackImage
+              resolvedFallback
                 ? (e) => {
-                    e.currentTarget.src = fallbackImage;
+                    e.currentTarget.src = resolvedFallback;
                   }
                 : undefined
             }

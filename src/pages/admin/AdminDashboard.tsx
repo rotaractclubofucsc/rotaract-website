@@ -13,6 +13,7 @@ import {
   Heart,
   Image as ImageIcon,
   LayoutDashboard,
+  Linkedin,
   Lock,
   LogOut,
   Mail,
@@ -24,22 +25,22 @@ import {
   X
 } from 'lucide-react';
 import {
-  ARTICLES,
   Article,
   fetchArticlesFromSupabase,
+  getArticles,
   setCachedSupabaseArticles
 } from '../../lib/blogData';
 import { BlogEditorPanel, AuthorOption } from '../../components/admin/BlogEditorPanel';
 import {
-  PROJECT_CATALOG,
   ProjectCatalogItem,
   fetchProjectsFromSupabase,
+  getProjects,
   setCachedSupabaseProjects
 } from '../../lib/impactData';
 import {
-  DIRECTORS,
-  EXECUTIVE_COMMITTEE,
-  LeadershipMember
+  LeadershipMember,
+  fetchLeadershipFromSupabase,
+  getLeadershipMembers
 } from '../../lib/leadershipData';
 import {
   GALLERY_ALBUMS,
@@ -76,10 +77,7 @@ export function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<AdminTab>('blogs');
 
   // ── 1. ARTICLES STATE ────────────────────────────────────────────
-  const [articles, setArticles] = useState<Article[]>(() => {
-    const saved = localStorage.getItem('rotaract_admin_articles');
-    return saved ? JSON.parse(saved) : ARTICLES;
-  });
+  const [articles, setArticles] = useState<Article[]>(() => getArticles(true));
 
   useEffect(() => {
     localStorage.setItem('rotaract_admin_articles', JSON.stringify(articles));
@@ -103,16 +101,19 @@ export function AdminDashboard() {
       }
     });
 
+    void fetchLeadershipFromSupabase().then((rows) => {
+      if (active && rows !== null && rows.length > 0) {
+        setLeadership(rows);
+      }
+    });
+
     return () => {
       active = false;
     };
   }, []);
 
   // ── 2. PROJECTS STATE ────────────────────────────────────────────
-  const [projects, setProjects] = useState<ProjectCatalogItem[]>(() => {
-    const saved = localStorage.getItem('rotaract_admin_projects');
-    return saved ? JSON.parse(saved) : PROJECT_CATALOG;
-  });
+  const [projects, setProjects] = useState<ProjectCatalogItem[]>(() => getProjects(true));
 
   useEffect(() => {
     localStorage.setItem('rotaract_admin_projects', JSON.stringify(projects));
@@ -141,14 +142,7 @@ export function AdminDashboard() {
   }, [gallery]);
 
   // ── 4. LEADERSHIP STATE ──────────────────────────────────────────
-  const [leadership, setLeadership] = useState<LeadershipMember[]>(() => {
-    const saved = localStorage.getItem('rotaract_admin_leadership');
-    if (saved) return JSON.parse(saved);
-    return [
-      ...EXECUTIVE_COMMITTEE.map((m) => ({ ...m, committee: 'exco' as const })),
-      ...DIRECTORS.map((m) => ({ ...m, committee: 'directors' as const }))
-    ];
-  });
+  const [leadership, setLeadership] = useState<LeadershipMember[]>(() => getLeadershipMembers());
 
   useEffect(() => {
     localStorage.setItem('rotaract_admin_leadership', JSON.stringify(leadership));
@@ -720,7 +714,9 @@ export function AdminDashboard() {
     avenue: 'Club Service',
     quote: 'Service Above Self',
     bio: '',
-    image: '/assets/leadership/directors/clubservicesdirector1.png'
+    linkedin: '',
+    email: '',
+    image: '/assets/leadership/directors/clubservicesdirector1.webp'
   });
 
   const openNewLeader = () => {
@@ -732,7 +728,9 @@ export function AdminDashboard() {
       avenue: 'Club Service',
       quote: 'Service Above Self',
       bio: '',
-      image: '/assets/leadership/directors/clubservicesdirector1.png'
+      linkedin: '',
+      email: '',
+      image: '/assets/leadership/directors/clubservicesdirector1.webp'
     });
     setShowLeaderModal(true);
   };
@@ -746,22 +744,32 @@ export function AdminDashboard() {
       avenue: member.avenue || 'Club Service',
       quote: member.quote,
       bio: member.bio,
+      linkedin: member.linkedin || '',
+      email: member.email || '',
       image: member.image
     });
     setShowLeaderModal(true);
   };
 
-  const handleSaveLeader = (e: React.FormEvent) => {
+  const handleSaveLeader = async (e: React.FormEvent) => {
     e.preventDefault();
+    const existingMember = editingLeaderIdx !== null ? leadership[editingLeaderIdx] : undefined;
+    const memberId =
+      existingMember?.id || `leader-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const orderIndex = editingLeaderIdx !== null ? editingLeaderIdx : 0;
+
     const updatedMember: LeadershipMember = {
+      id: memberId,
       name: leaderForm.name.trim(),
       role: leaderForm.role.trim(),
       committee: leaderForm.committee,
       avenue: leaderForm.committee === 'directors' ? leaderForm.avenue : undefined,
       quote: leaderForm.quote.trim(),
       bio: leaderForm.bio.trim(),
-      image: leaderForm.image.trim() || '/assets/leadership/directors/clubservicesdirector1.png',
-      accent: 'gold'
+      linkedin: leaderForm.linkedin.trim() || undefined,
+      email: leaderForm.email.trim() || undefined,
+      image: leaderForm.image.trim() || '/assets/leadership/directors/clubservicesdirector1.webp',
+      accent: existingMember?.accent || 'gold'
     };
 
     if (editingLeaderIdx !== null) {
@@ -770,11 +778,44 @@ export function AdminDashboard() {
       setLeadership((prev) => [updatedMember, ...prev]);
     }
     setShowLeaderModal(false);
+
+    if (isSupabaseConfigured) {
+      const legacyPayload = {
+        id: updatedMember.id,
+        name: updatedMember.name,
+        role: updatedMember.role,
+        avenue: updatedMember.avenue || null,
+        committee: updatedMember.committee || 'directors',
+        image_url: updatedMember.image,
+        quote: updatedMember.quote,
+        bio: updatedMember.bio,
+        linkedin_url: updatedMember.linkedin || null,
+        order_index: orderIndex
+      };
+
+      const { error } = await supabase.from('leadership_members').upsert({
+        ...legacyPayload,
+        email: updatedMember.email || null
+      });
+
+      if (error) {
+        const { error: retryError } = await supabase.from('leadership_members').upsert(legacyPayload);
+        if (retryError) {
+          console.error('Supabase leadership save failed:', retryError.message);
+        }
+      }
+    }
   };
 
-  const handleDeleteLeader = (idx: number) => {
-    if (confirm('Remove this board member?')) {
-      setLeadership((prev) => prev.filter((_, i) => i !== idx));
+  const handleDeleteLeader = async (idx: number) => {
+    if (!confirm('Remove this board member?')) return;
+    const target = leadership[idx];
+    setLeadership((prev) => prev.filter((_, i) => i !== idx));
+    if (isSupabaseConfigured && target?.id) {
+      const { error } = await supabase.from('leadership_members').delete().eq('id', target.id);
+      if (error) {
+        console.error('Supabase leadership delete failed:', error.message);
+      }
     }
   };
 
@@ -1600,50 +1641,99 @@ export function AdminDashboard() {
                 </button>
               </div>
 
-              <div className="mt-8 grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                {leadership.map((member, i) => (
-                  <div
-                    key={`${member.name}-${i}`}
-                    className="group relative flex flex-col items-center rounded-3xl border border-white/10 bg-[#120E15] p-6 text-center"
-                  >
-                    <div className="absolute right-3 top-3 flex gap-1 opacity-0 transition group-hover:opacity-100">
-                      <button
-                        type="button"
-                        onClick={() => openEditLeader(member, i)}
-                        className="rounded-lg bg-white/10 p-1.5 text-white/80 hover:text-[#C5A047]"
-                        title="Edit"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteLeader(i)}
-                        className="rounded-lg bg-white/10 p-1.5 text-red-400 hover:bg-red-500/20"
-                        title="Delete"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <img
-                      src={member.image}
-                      alt={member.name}
-                      className="h-24 w-24 rounded-full border-2 border-[#C5A047] object-cover"
-                      onError={(e) => {
-                        e.currentTarget.src = '/Logo-White-1.png';
-                      }}
-                    />
-                    <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-[#C5A047]">
-                      {member.avenue ? `${member.role} · ${member.avenue}` : member.role}
-                    </p>
-                    <h3 className="mt-1 font-cormorant text-xl font-light text-white">
-                      {member.name}
+              {(
+                [
+                  {
+                    title: 'Executive Committee',
+                    entries: leadership
+                      .map((member, realIdx) => ({ member, realIdx }))
+                      .filter(({ member }) => member.committee !== 'directors')
+                  },
+                  {
+                    title: 'Avenue Directors',
+                    entries: leadership
+                      .map((member, realIdx) => ({ member, realIdx }))
+                      .filter(({ member }) => member.committee === 'directors')
+                  }
+                ] as const
+              ).map(({ title, entries }) => (
+                <div key={title} className="mt-10">
+                  <div className="mb-4 flex items-center gap-3 border-b border-white/10 pb-2">
+                    <h3 className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#C5A047]">
+                      {title}
                     </h3>
-                    <p className="mt-2 text-xs italic text-white/60 line-clamp-2">
-                      &ldquo;{member.quote}&rdquo;
-                    </p>
+                    <span className="rounded-full bg-white/5 px-2 py-0.5 font-mono text-[10px] text-white/50">
+                      {entries.length}
+                    </span>
                   </div>
-                ))}
-              </div>
+                  <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+                    {entries.map(({ member, realIdx }) => (
+                      <div
+                        key={member.id || `${member.name}-${realIdx}`}
+                        className="group relative flex flex-col items-center rounded-3xl border border-white/10 bg-[#120E15] p-6 text-center"
+                      >
+                        <div className="absolute right-3 top-3 flex gap-1 opacity-0 transition group-hover:opacity-100">
+                          <button
+                            type="button"
+                            onClick={() => openEditLeader(member, realIdx)}
+                            className="rounded-lg bg-white/10 p-1.5 text-white/80 hover:text-[#C5A047]"
+                            title="Edit"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteLeader(realIdx)}
+                            className="rounded-lg bg-white/10 p-1.5 text-red-400 hover:bg-red-500/20"
+                            title="Delete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <img
+                          src={member.image}
+                          alt={member.name}
+                          className="h-24 w-24 rounded-full border-2 border-[#C5A047] object-cover"
+                          onError={(e) => {
+                            e.currentTarget.src = '/Logo-White-1.png';
+                          }}
+                        />
+                        <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-[#C5A047]">
+                          {member.avenue ? `${member.role} · ${member.avenue}` : member.role}
+                        </p>
+                        <h3 className="mt-1 font-cormorant text-xl font-light text-white">
+                          {member.name}
+                        </h3>
+                        <p className="mt-2 text-xs italic text-white/60 line-clamp-2">
+                          &ldquo;{member.quote}&rdquo;
+                        </p>
+                        <div className="mt-4 flex items-center justify-center gap-2 border-t border-white/10 pt-3">
+                          <span
+                            title={member.linkedin ? `LinkedIn: ${member.linkedin}` : 'Using default LinkedIn link'}
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full border ${
+                              member.linkedin
+                                ? 'border-[#C5A047]/60 bg-[#C5A047]/15 text-[#C5A047]'
+                                : 'border-white/15 bg-white/5 text-white/30'
+                            }`}
+                          >
+                            <Linkedin className="h-3.5 w-3.5" />
+                          </span>
+                          <span
+                            title={member.email ? `Email: ${member.email}` : 'Using default club email'}
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full border ${
+                              member.email
+                                ? 'border-[#C5A047]/60 bg-[#C5A047]/15 text-[#C5A047]'
+                                : 'border-white/15 bg-white/5 text-white/30'
+                            }`}
+                          >
+                            <Mail className="h-3.5 w-3.5" />
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
@@ -2503,8 +2593,33 @@ export function AdminDashboard() {
                 />
               </div>
 
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block uppercase text-white/70">LinkedIn Profile URL</label>
+                  <input
+                    type="text"
+                    value={leaderForm.linkedin}
+                    onChange={(e) => setLeaderForm({ ...leaderForm, linkedin: e.target.value })}
+                    placeholder="https://linkedin.com/in/username"
+                    className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 p-3 text-white outline-none focus:border-[#C5A047]"
+                  />
+                </div>
+                <div>
+                  <label className="block uppercase text-white/70">Email Address</label>
+                  <input
+                    type="email"
+                    value={leaderForm.email}
+                    onChange={(e) => setLeaderForm({ ...leaderForm, email: e.target.value })}
+                    placeholder="name@rotaractucsc.org"
+                    className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 p-3 text-white outline-none focus:border-[#C5A047]"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block uppercase text-white/70">Short Bio</label>
+                <label className="block uppercase text-white/70">
+                  Short Bio (Optional · Blog Author Profile)
+                </label>
                 <textarea
                   rows={2}
                   value={leaderForm.bio}

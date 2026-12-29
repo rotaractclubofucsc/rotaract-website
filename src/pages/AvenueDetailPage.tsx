@@ -10,6 +10,7 @@ import {
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { AVENUE_DETAILS, AvenueDetail, PROJECT_CATALOG } from '../lib/impactData';
+import { normalizeOptimizedAssetPath } from '../lib/optimizeImagePath';
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const VIEWPORT = { once: true, amount: 0.18 } as const;
@@ -101,11 +102,16 @@ export function AvenueDetailPage() {
       >
         <motion.div className="h-full w-full" style={{ filter: imageFilter }}>
           <img
-            src={avenue.heroInkImage || '/assets/avenues/international_relations.png'}
+            src={
+              normalizeOptimizedAssetPath(avenue.heroInkImage) ||
+              '/assets/avenues/international_relations.webp'
+            }
             alt={`${avenue.title} Inkbleed Artwork`}
+            decoding="async"
+            fetchPriority="high"
             className="h-full w-full object-cover"
             onError={(e) => {
-              e.currentTarget.src = '/assets/avenues/international_relations.png';
+              e.currentTarget.src = '/assets/avenues/international_relations.webp';
             }}
           />
         </motion.div>
