@@ -1,347 +1,520 @@
-import { useRef, useState } from 'react';
-import { motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { AVENUE_DETAILS } from '../../lib/impactData';
 
-interface AvenueCardProps {
-  avenue: typeof AVENUE_DETAILS[number];
-  index: number;
-  totalAvenues: number;
-  scrollYProgress: any;
-  shouldRenderImage: boolean;
-}
-
-interface ThreePhotoFrameProps {
-  photos: {
-    main: string;
-    top: string;
-    bottom: string;
-  };
+interface HomepageAvenue {
+  slug: string;
+  number: string;
   title: string;
-  scrollYProgress: any;
-  start: number;
-  end: number;
-  isEven: boolean;
+  description: string;
+  image: string;
+  objectPosition: string;
 }
 
-function AvenueThreePhotoFrame({ photos, title, scrollYProgress, start, end }: ThreePhotoFrameProps) {
-  // Parallax transforms based on scroll
-  const topY = useTransform(scrollYProgress, [start, end], [20, -25]);
-  const topRotate = useTransform(scrollYProgress, [start, end], [-1.5, 2]);
-
-  const bottomY = useTransform(scrollYProgress, [start, end], [-20, 25]);
-  const bottomRotate = useTransform(scrollYProgress, [start, end], [1.5, -2]);
-
-  const mainY = useTransform(scrollYProgress, [start, end], [8, -8]);
-  const mainScale = useTransform(scrollYProgress, [start, (start + end) / 2, end], [0.97, 1, 1.02]);
-
-  return (
-    <div className="relative flex w-full max-w-[560px] items-center justify-center py-6 sm:py-8">
-      {/* 3-Photo Layered Collage Frame */}
-      <div className="relative w-full max-w-[500px] aspect-[1.25/1] flex items-center justify-center">
-        {/* Center / Main Photo (Group with Banner) */}
-        <motion.div
-          style={{ y: mainY, scale: mainScale }}
-          className="relative z-10 w-[82%] aspect-[4/3] rounded-2xl sm:rounded-3xl overflow-hidden ring-1 ring-white/20 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)] cursor-pointer group"
-        >
-          <motion.div
-            whileHover={{ scale: 1.02 }}
-            transition={{ duration: 0.3 }}
-            className="h-full w-full"
-          >
-            <img
-              src={photos.main}
-              alt={`${title} main`}
-              decoding="async"
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-50 group-hover:opacity-15 transition-opacity duration-500" />
-          </motion.div>
-        </motion.div>
-
-        {/* Top-Right Floating Photo */}
-        <motion.div
-          style={{ y: topY, rotate: topRotate }}
-          className="absolute -top-3 -right-2 sm:-top-5 sm:-right-4 z-20 w-[52%] aspect-[2.25/1] rounded-xl sm:rounded-2xl overflow-hidden ring-1 ring-white/25 hover:ring-gold/70 shadow-[0_25px_60px_-10px_rgba(0,0,0,0.95)] hover:shadow-[0_25px_50px_rgba(197,160,71,0.3)] transition-all duration-300 cursor-pointer group"
-        >
-          <motion.div whileHover={{ scale: 1.05 }} className="h-full w-full">
-            <img
-              src={photos.top}
-              alt={`${title} highlight top`}
-              decoding="async"
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent opacity-40 group-hover:opacity-10 transition-opacity duration-500" />
-          </motion.div>
-        </motion.div>
-
-        {/* Bottom-Left Floating Photo */}
-        <motion.div
-          style={{ y: bottomY, rotate: bottomRotate }}
-          className="absolute -bottom-3 -left-2 sm:-bottom-5 sm:-left-4 z-20 w-[50%] aspect-[16/9] rounded-xl sm:rounded-2xl overflow-hidden ring-1 ring-white/25 hover:ring-gold/70 shadow-[0_25px_60px_-10px_rgba(0,0,0,0.95)] hover:shadow-[0_25px_50px_rgba(197,160,71,0.3)] transition-all duration-300 cursor-pointer group"
-        >
-          <motion.div whileHover={{ scale: 1.05 }} className="h-full w-full">
-            <img
-              src={photos.bottom}
-              alt={`${title} highlight bottom`}
-              decoding="async"
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent opacity-40 group-hover:opacity-10 transition-opacity duration-500" />
-          </motion.div>
-        </motion.div>
-      </div>
-    </div>
-  );
-}
-
-function AvenueCard({ avenue, index, totalAvenues, scrollYProgress, shouldRenderImage }: AvenueCardProps) {
-  const isEven = index % 2 === 1;
-  const avenueNumber = String(index + 1).padStart(2, '0');
-  const [firstWord, ...restWords] = avenue.title.split(' ');
-  const secondLine = restWords.join(' ');
-
-  // Each avenue occupies an equal slice of the scroll container
-  const step = 1 / totalAvenues;
-  const start = index * step;
-  const end = (index + 1) * step;
-
-  // Calculate fade in and fade out windows with smooth overlap
-  const fadeInStart = index === 0 ? 0 : start;
-  const fadeInEnd = index === 0 ? 0.05 : start + step * 0.28;
-  const fadeOutStart = index === totalAvenues - 1 ? 0.98 : end - step * 0.28;
-  const fadeOutEnd = index === totalAvenues - 1 ? 1 : end;
-
-  const opacity = useTransform(
-    scrollYProgress,
-    [fadeInStart, fadeInEnd, fadeOutStart, fadeOutEnd],
-    [index === 0 ? 1 : 0, 1, 1, index === totalAvenues - 1 ? 1 : 0]
-  );
-
-  const scale = useTransform(
-    scrollYProgress,
-    [fadeInStart, fadeInEnd, fadeOutStart, fadeOutEnd],
-    [index === 0 ? 1 : 0.95, 1, 1, index === totalAvenues - 1 ? 1 : 1.05]
-  );
-
-  const y = useTransform(
-    scrollYProgress,
-    [fadeInStart, fadeInEnd, fadeOutStart, fadeOutEnd],
-    [index === 0 ? 0 : 20, 0, 0, index === totalAvenues - 1 ? 0 : -20]
-  );
-
-  const pointerEvents = useTransform(opacity, (val: number) => (val > 0.2 ? 'auto' : 'none'));
-
-  const renderImage = () => {
-    if (!shouldRenderImage) {
-      return (
-        <div
-          className={`${avenue.photoFrame ? 'aspect-[1.25/1]' : 'aspect-[16/10]'} w-full max-w-[560px]`}
-          aria-hidden="true"
-        />
-      );
-    }
-
-    if (avenue.photoFrame) {
-      return (
-        <AvenueThreePhotoFrame
-          photos={avenue.photoFrame}
-          title={avenue.title}
-          scrollYProgress={scrollYProgress}
-          start={start}
-          end={end}
-          isEven={isEven}
-        />
-      );
-    }
-
-    return (
-      <div className="relative aspect-[16/10] w-full max-w-[560px] overflow-hidden border border-white/10 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)]">
-        <img
-          src={avenue.image}
-          alt={avenue.title}
-          className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-      </div>
-    );
-  };
-
-  return (
-    <motion.div
-      style={{
-        opacity,
-        scale,
-        y,
-        pointerEvents,
-      }}
-      className="absolute inset-0 flex h-full w-full items-center justify-center px-6 sm:px-12 md:px-16 lg:px-24"
-    >
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-16">
-        {!isEven ? (
-          <>
-            {/* Left: Text Content */}
-            <div className="flex flex-col justify-center lg:col-span-6">
-              <h3
-                style={{ color: 'rgb(197, 160, 71)' }}
-                className="font-cormorant text-2xl font-light uppercase leading-[1.08] tracking-[0.06em] sm:text-3xl md:text-4xl lg:text-5xl"
-              >
-                {firstWord}
-                {secondLine && (
-                  <>
-                    <br />
-                    <span>{secondLine}</span>
-                  </>
-                )}
-              </h3>
-
-              <p className="mt-3 font-cormorant text-base italic tracking-wide text-white/75 sm:text-lg">
-                {avenue.tagline}
-              </p>
-
-              <p className="mt-5 max-w-md font-body text-xs font-light leading-relaxed text-white/65 sm:text-sm md:text-base">
-                {avenue.description}
-              </p>
-
-              <div className="mt-6 flex items-baseline font-cormorant text-5xl font-light sm:text-6xl md:text-7xl">
-                <span style={{ color: 'rgb(197, 160, 71)' }}>{avenueNumber}</span>
-                <span className="ml-3 font-mono text-xs font-normal tracking-widest text-white/40 sm:text-sm">
-                  / 0{totalAvenues}
-                </span>
-              </div>
-
-              <div className="mt-6">
-                <Link
-                  to={`/avenues/${avenue.slug}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-[rgb(197,160,71)]/60 bg-[rgb(197,160,71)]/10 px-5 py-2 font-cormorant text-xs uppercase tracking-[0.2em] text-[rgb(197,160,71)] backdrop-blur-sm transition-all hover:bg-[rgb(197,160,71)] hover:text-black"
-                >
-                  <span>Explore Avenue</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Right: Image */}
-            <div className="flex items-center justify-center lg:col-span-6 lg:justify-end">
-              <Link
-                to={`/avenues/${avenue.slug}`}
-                className="group block w-full max-w-[560px] cursor-pointer"
-              >
-                {renderImage()}
-              </Link>
-            </div>
-          </>
-        ) : (
-          <>
-            {/* Left: Image */}
-            <div className="order-2 flex items-center justify-center lg:order-1 lg:col-span-6 lg:justify-start">
-              <Link
-                to={`/avenues/${avenue.slug}`}
-                className="group block w-full max-w-[560px] cursor-pointer"
-              >
-                {renderImage()}
-              </Link>
-            </div>
-
-            {/* Right: Text Content */}
-            <div className="order-1 flex flex-col justify-center lg:order-2 lg:col-span-6 lg:pl-6">
-              <h3
-                style={{ color: 'rgb(197, 160, 71)' }}
-                className="font-cormorant text-2xl font-light uppercase leading-[1.08] tracking-[0.06em] sm:text-3xl md:text-4xl lg:text-5xl"
-              >
-                {firstWord}
-                {secondLine && (
-                  <>
-                    <br />
-                    <span>{secondLine}</span>
-                  </>
-                )}
-              </h3>
-
-              <p className="mt-3 font-cormorant text-base italic tracking-wide text-white/75 sm:text-lg">
-                {avenue.tagline}
-              </p>
-
-              <p className="mt-5 max-w-md font-body text-xs font-light leading-relaxed text-white/65 sm:text-sm md:text-base">
-                {avenue.description}
-              </p>
-
-              <div className="mt-6 flex items-baseline font-cormorant text-5xl font-light sm:text-6xl md:text-7xl">
-                <span style={{ color: 'rgb(197, 160, 71)' }}>{avenueNumber}</span>
-                <span className="ml-3 font-mono text-xs font-normal tracking-widest text-white/40 sm:text-sm">
-                  / 0{totalAvenues}
-                </span>
-              </div>
-
-              <div className="mt-6">
-                <Link
-                  to={`/avenues/${avenue.slug}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-[rgb(197,160,71)]/60 bg-[rgb(197,160,71)]/10 px-5 py-2 font-cormorant text-xs uppercase tracking-[0.2em] text-[rgb(197,160,71)] backdrop-blur-sm transition-all hover:bg-[rgb(197,160,71)] hover:text-black"
-                >
-                  <span>Explore Avenue</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-    </motion.div>
-  );
-}
+const HOMEPAGE_AVENUES: HomepageAvenue[] = [
+  {
+    slug: 'club-service',
+    number: '01',
+    title: 'Club Service',
+    description:
+      'The heartbeat of our fellowship—bringing members together through meetings, traditions, and an inclusive culture where lifelong friendships begin.',
+    image: '/assets/avenues/banners/club-service.jpg',
+    objectPosition: '50% 56%',
+  },
+  {
+    slug: 'community-service',
+    number: '02',
+    title: 'Community Service',
+    description:
+      'Turning empathy into measurable action through grassroots outreach, rural education, and sustainable relief that uplifts lives across Sri Lanka.',
+    image: '/assets/avenues/banners/community-service.jpg',
+    objectPosition: '50% 45%',
+  },
+  {
+    slug: 'international-relations',
+    number: '03',
+    title: 'International Relations',
+    description:
+      'Connecting UCSC to the world through twin-club partnerships, cultural exchanges, and borderless youth collaboration built on peace.',
+    image: '/assets/avenues/banners/international-relations.jpg',
+    objectPosition: '50% 42%',
+  },
+  {
+    slug: 'professional-development',
+    number: '04',
+    title: 'Professional Development',
+    description:
+      "Bridging campus ambition and industry excellence with hands-on workshops, executive mentorship, and leadership training built for tomorrow's careers.",
+    image: '/assets/avenues/banners/professional-development.jpg',
+    objectPosition: '50% 48%',
+  },
+  {
+    slug: 'public-relations',
+    number: '05',
+    title: 'Public Relations',
+    description:
+      'Shaping the voice and visual identity of our club—turning every act of service into stories that inspire communities to care.',
+    image: '/assets/avenues/banners/public-relations.jpg',
+    objectPosition: '50% 48%',
+  },
+  {
+    slug: 'sports-recreation',
+    number: '06',
+    title: 'Sports & Recreation',
+    description:
+      'Fueling energy, teamwork, and campus spirit through competitive tournaments, e-sports showdowns, and active fellowship beyond the lecture hall.',
+    image: '/assets/avenues/banners/sports-recreation.jpg',
+    objectPosition: '50% 48%',
+  },
+  {
+    slug: 'finance',
+    number: '07',
+    title: 'Finance Service',
+    description:
+      'Powering bold club ambitions through transparent stewardship, high-impact fundraisers, and strategic sponsorships that turn ideas into reality.',
+    image: '/assets/avenues/banners/finance.jpg',
+    objectPosition: '50% 50%',
+  },
+  {
+    slug: 'digital-services',
+    number: '08',
+    title: 'Digital Services',
+    description:
+      "Engineering the club's digital backbone—from modern web experiences to smart automation tools that amplify every initiative we launch.",
+    image: '/assets/avenues/banners/digital-services.jpg',
+    objectPosition: '50% 45%',
+  },
+];
 
 export function Avenues() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [activeAvenue, setActiveAvenue] = useState(0);
-  const totalAvenues = AVENUE_DETAILS.length; // 8
+  const headerRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const rowElsRef = useRef<(HTMLAnchorElement | null)[]>([]);
+  const bgRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const imgRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const underlineRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const arrowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const metaRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const titleRefs = useRef<(HTMLHeadingElement | null)[]>([]);
 
-  // Scroll track for pinned fading sequence
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ['start start', 'end end'],
-  });
+  useEffect(() => {
+    const listEl = listRef.current;
+    if (!listEl) return;
 
-  useMotionValueEvent(scrollYProgress, 'change', (progress) => {
-    const nextAvenue = Math.min(totalAvenues - 1, Math.floor(progress * totalAvenues));
-    setActiveAvenue((current) => (current === nextAvenue ? current : nextAvenue));
-  });
+    const count = HOMEPAGE_AVENUES.length;
+    const currentProgress = new Float32Array(count);
+    const currentParallax = new Float32Array(count);
+    const lastAppliedP = new Float32Array(count).fill(-1);
+    const lastAppliedY = new Float32Array(count).fill(9999);
+    const rowGeometry: Array<{ top: number; height: number }> = Array.from(
+      { length: count },
+      () => ({ top: 0, height: 240 })
+    );
+
+    let listHeight = 1;
+    let currentHeaderOpacity = 1;
+    let currentFooterOpacity = 0.34;
+    let lastAppliedHeaderOpacity = -1;
+    let lastAppliedFooterOpacity = -1;
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let reducedMotion = motionQuery.matches;
+
+    const smoothRange = (edge0: number, edge1: number, x: number) => {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    };
+
+    const measureRows = () => {
+      listHeight = listEl.offsetHeight || 1;
+      for (let i = 0; i < count; i++) {
+        const el = rowElsRef.current[i];
+        if (!el) continue;
+        rowGeometry[i].top = el.offsetTop;
+        rowGeometry[i].height = el.offsetHeight || 240;
+      }
+    };
+
+    const applyRowStyles = (i: number, p: number, y: number) => {
+      const clampedP = p < 0.001 ? 0 : p > 0.999 ? 1 : p;
+
+      // Staggered GPU-only choreography: photo -> text focus -> underline -> arrow
+      const pBg = smoothRange(0.0, 0.86, clampedP);
+      const pText = smoothRange(0.04, 0.9, clampedP);
+      const pLine = smoothRange(0.16, 0.96, clampedP);
+      const pArrow = smoothRange(0.24, 1.0, clampedP);
+
+      const bgEl = bgRefs.current[i];
+      if (bgEl) {
+        bgEl.style.opacity = pBg.toFixed(4);
+      }
+
+      const imgEl = imgRefs.current[i];
+      if (imgEl) {
+        const scale = 1.1 - pBg * 0.09;
+        imgEl.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      }
+
+      const underlineEl = underlineRefs.current[i];
+      if (underlineEl) {
+        underlineEl.style.transform = `scaleX(${pLine.toFixed(4)})`;
+        underlineEl.style.opacity = pLine > 0.01 ? '1' : '0';
+      }
+
+      const arrowEl = arrowRefs.current[i];
+      if (arrowEl) {
+        const shiftX = (1 - pArrow) * -36;
+        arrowEl.style.opacity = pArrow.toFixed(4);
+        arrowEl.style.transform = `translate3d(${shiftX.toFixed(2)}px, 0, 0)`;
+      }
+
+      const metaEl = metaRefs.current[i];
+      if (metaEl) {
+        metaEl.style.opacity = (0.24 + pText * 0.76).toFixed(4);
+      }
+
+      const titleEl = titleRefs.current[i];
+      if (titleEl) {
+        titleEl.style.opacity = (0.28 + pText * 0.72).toFixed(4);
+        const liftY = reducedMotion ? 0 : (1 - pText) * 6;
+        const titleScale = reducedMotion ? 1 : 0.965 + pText * 0.035;
+        titleEl.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${titleScale.toFixed(4)})`;
+      }
+    };
+
+    let rafId = 0;
+    let lastTime = 0;
+
+    const tick = (now: number) => {
+      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0.016;
+      lastTime = now;
+
+      const dtLerp = reducedMotion ? 1 : 1 - Math.exp(-11 * dt);
+      const parallaxAmp = reducedMotion ? 0 : 30;
+
+      // Single DOM geometry read per frame
+      const listTop = listEl.getBoundingClientRect().top;
+      const vh = window.innerHeight || 1;
+      const focusY = vh * 0.5;
+
+      let needsMoreFrames = false;
+
+      for (let i = 0; i < count; i++) {
+        const geom = rowGeometry[i];
+        const rowCenter = listTop + geom.top + geom.height * 0.5;
+
+        const dist = Math.abs(rowCenter - focusY);
+        const fullZone = geom.height * 0.18;
+        const fadeEnd = geom.height * 0.82;
+        const targetAct = 1 - smoothRange(fullZone, fadeEnd, dist);
+
+        const normOffset = Math.max(-1, Math.min(1, (rowCenter - focusY) / (vh * 0.65)));
+        const targetParallax = normOffset * parallaxAmp;
+
+        let nextP = currentProgress[i] + (targetAct - currentProgress[i]) * dtLerp;
+        let nextY = currentParallax[i] + (targetParallax - currentParallax[i]) * dtLerp;
+
+        if (Math.abs(targetAct - nextP) <= 0.001) {
+          nextP = targetAct;
+        } else {
+          needsMoreFrames = true;
+        }
+
+        if (Math.abs(targetParallax - nextY) <= 0.05) {
+          nextY = targetParallax;
+        } else {
+          needsMoreFrames = true;
+        }
+
+        currentProgress[i] = nextP;
+        currentParallax[i] = nextY;
+
+        if (
+          Math.abs(nextP - lastAppliedP[i]) > 0.0005 ||
+          Math.abs(nextY - lastAppliedY[i]) > 0.02
+        ) {
+          lastAppliedP[i] = nextP;
+          lastAppliedY[i] = nextY;
+          applyRowStyles(i, nextP, nextY);
+        }
+      }
+
+      // Softly dim top header once Row 1 approaches/passes center
+      const firstGeom = rowGeometry[0];
+      const firstRowCenter = listTop + firstGeom.top + firstGeom.height * 0.5;
+      const headerFade = smoothRange(0, firstGeom.height * 0.9, firstRowCenter - focusY);
+      const targetHeaderOpacity = 0.32 + headerFade * 0.68;
+
+      let nextHeaderOpacity =
+        currentHeaderOpacity + (targetHeaderOpacity - currentHeaderOpacity) * dtLerp;
+      if (Math.abs(targetHeaderOpacity - nextHeaderOpacity) <= 0.001) {
+        nextHeaderOpacity = targetHeaderOpacity;
+      } else {
+        needsMoreFrames = true;
+      }
+      currentHeaderOpacity = nextHeaderOpacity;
+
+      if (Math.abs(nextHeaderOpacity - lastAppliedHeaderOpacity) > 0.0005) {
+        lastAppliedHeaderOpacity = nextHeaderOpacity;
+        if (headerRef.current) {
+          headerRef.current.style.opacity = nextHeaderOpacity.toFixed(4);
+        }
+      }
+
+      // Softly dim bottom footer while Row 8 is at/below center; brighten once scrolling past Row 8
+      const lastGeom = rowGeometry[count - 1];
+      const lastRowCenter = listTop + Math.min(listHeight, lastGeom.top + lastGeom.height * 0.5);
+      const footerProgress = smoothRange(0, lastGeom.height * 0.9, focusY - lastRowCenter);
+      const targetFooterOpacity = 0.34 + footerProgress * 0.66;
+
+      let nextFooterOpacity =
+        currentFooterOpacity + (targetFooterOpacity - currentFooterOpacity) * dtLerp;
+      if (Math.abs(targetFooterOpacity - nextFooterOpacity) <= 0.001) {
+        nextFooterOpacity = targetFooterOpacity;
+      } else {
+        needsMoreFrames = true;
+      }
+      currentFooterOpacity = nextFooterOpacity;
+
+      if (Math.abs(nextFooterOpacity - lastAppliedFooterOpacity) > 0.0005) {
+        lastAppliedFooterOpacity = nextFooterOpacity;
+        if (footerRef.current) {
+          footerRef.current.style.opacity = nextFooterOpacity.toFixed(4);
+        }
+      }
+
+      if (needsMoreFrames) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+        lastTime = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const handleScroll = () => {
+      startLoop();
+    };
+
+    const handleResize = () => {
+      measureRows();
+      startLoop();
+    };
+
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+      startLoop();
+    };
+
+    measureRows();
+    tick(performance.now());
+
+    const resizeObserver = new ResizeObserver(() => {
+      measureRows();
+      startLoop();
+    });
+    resizeObserver.observe(listEl);
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
+    motionQuery.addEventListener?.('change', handleMotionChange);
+
+    let disposed = false;
+    document.fonts?.ready.then(() => {
+      if (disposed) return;
+      measureRows();
+      startLoop();
+    });
+
+    return () => {
+      disposed = true;
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+      resizeObserver.disconnect();
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleResize);
+      motionQuery.removeEventListener?.('change', handleMotionChange);
+    };
+  }, []);
 
   return (
-    <div
-      ref={containerRef}
+    <section
       id="avenues"
-      className="grainy-cream-bg relative z-20 h-[500vh] w-full"
+      aria-label="Eight Avenues of Service"
+      className="relative z-20 w-full overflow-x-clip bg-black pt-20 pb-24 text-[#ECECE8] sm:pt-28 sm:pb-32"
     >
-      {/* Sticky Fullscreen Stage */}
-      <section
-        aria-label="Eight Avenues of Service"
-        className="sticky top-0 flex h-[100dvh] w-full flex-col justify-center overflow-hidden bg-black text-white select-none"
+      {/* Top Editorial Header */}
+      <div
+        ref={headerRef}
+        className="mx-auto w-full max-w-[1440px] px-6 pb-12 will-change-[opacity] sm:px-10 sm:pb-16 lg:px-16 lg:pb-20"
       >
-        {/* The fixed hero video remains visible behind this section. */}
-        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-          {/* Subtle vignette and dark scrim overlay to ensure clean contrast */}
-          <div className="absolute inset-0 bg-black/60" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-black/70" />
-        </div>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(240px,40%)_1fr_84px] md:items-start lg:grid-cols-[minmax(280px,42%)_1fr_104px] lg:gap-10">
+          <div className="flex items-center gap-2.5 pt-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+            <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-gold">
+              Avenues
+            </span>
+          </div>
 
-        {/* ── STACKED FADING AVENUES ─────────────── */}
-        <div className="relative z-20 h-[80vh] w-full">
-          {AVENUE_DETAILS.map((avenue, index) => (
-            <AvenueCard
-              key={avenue.slug}
-              avenue={avenue}
-              index={index}
-              totalAvenues={totalAvenues}
-              scrollYProgress={scrollYProgress}
-              shouldRenderImage={Math.abs(index - activeAvenue) <= 2}
-            />
-          ))}
+          <h2 className="font-cormorant text-3xl font-light uppercase leading-[1.08] tracking-[0.06em] sm:text-4xl lg:text-[3.1rem]">
+            <span className="block text-[#ECECE8]">Eight Avenues</span>
+            <span className="block text-gold">of Service</span>
+          </h2>
+
+          <div className="hidden md:block" aria-hidden="true" />
         </div>
-      </section>
-    </div>
+      </div>
+
+      {/* Stacked Scroll-Reveal Rows */}
+      <div ref={listRef} className="relative w-full border-t border-gold/15">
+        {HOMEPAGE_AVENUES.map((avenue, index) => (
+          <Link
+            key={avenue.slug}
+            ref={(el) => {
+              rowElsRef.current[index] = el;
+            }}
+            to={`/avenues/${avenue.slug}`}
+            style={{ contain: 'layout style paint' }}
+            className="group relative block w-full overflow-hidden border-b border-gold/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold/80"
+          >
+            {/* Full-Bleed Background Photograph Layer */}
+            <div
+              ref={(el) => {
+                bgRefs.current[index] = el;
+              }}
+              style={{ opacity: 0 }}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden will-change-[opacity]"
+            >
+              <div
+                ref={(el) => {
+                  imgRefs.current[index] = el;
+                }}
+                style={{ transform: 'translate3d(0, 0, 0) scale(1.1)' }}
+                className="absolute -inset-y-12 inset-x-0 will-change-transform"
+              >
+                <img
+                  src={avenue.image}
+                  alt=""
+                  aria-hidden="true"
+                  loading="eager"
+                  decoding="async"
+                  style={{ objectPosition: avenue.objectPosition }}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+
+              {/* Moody readability scrims */}
+              <div className="absolute inset-0 bg-black/45" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/60" />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/65" />
+
+              {/* Subtle active gold edge shimmer */}
+              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/55 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold/55 to-transparent" />
+            </div>
+
+            {/* Foreground Content Grid */}
+            <div className="relative z-10 mx-auto grid min-h-[210px] w-full max-w-[1440px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-5 px-6 py-9 sm:min-h-[235px] sm:px-10 sm:py-11 md:grid-cols-[minmax(240px,40%)_1fr_84px] lg:min-h-[260px] lg:grid-cols-[minmax(280px,42%)_1fr_104px] lg:gap-10 lg:px-16 lg:py-12">
+              {/* Left Column: Circular Number Badge + Description */}
+              <div
+                ref={(el) => {
+                  metaRefs.current[index] = el;
+                }}
+                style={{ opacity: 0.24 }}
+                className="col-span-2 order-2 flex items-start gap-4 pr-2 will-change-[opacity] md:col-span-1 md:order-1 md:pr-4 lg:gap-5 lg:pr-8"
+              >
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-gold/45 bg-gold/[0.06] font-mono text-[11px] tracking-wider tabular-nums text-gold sm:h-8 sm:w-8">
+                  {avenue.number}
+                </span>
+                <p className="max-w-[290px] font-body text-xs font-light leading-[1.65] text-[#ECECE8] sm:text-[13px] md:max-w-[270px]">
+                  {avenue.description}
+                </p>
+              </div>
+
+              {/* Center Column: Title + Animated Underline */}
+              <div className="col-span-1 order-1 min-w-0 md:order-2">
+                <h3
+                  ref={(el) => {
+                    titleRefs.current[index] = el;
+                  }}
+                  style={{ opacity: 0.28, transform: 'translate3d(0, 6px, 0) scale(0.965)' }}
+                  className="relative inline-block origin-left pb-2 font-cormorant text-[1.5rem] font-light uppercase leading-[1.08] tracking-[0.06em] text-gold will-change-[transform,opacity] sm:pb-2.5 sm:text-[1.95rem] md:text-[2.15rem] lg:text-[2.55rem] xl:text-[2.85rem]"
+                >
+                  {avenue.title}
+                  <span
+                    ref={(el) => {
+                      underlineRefs.current[index] = el;
+                    }}
+                    aria-hidden="true"
+                    style={{ transform: 'scaleX(0)', opacity: 0 }}
+                    className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] w-full origin-left bg-gold will-change-transform sm:h-[2px]"
+                  />
+                </h3>
+              </div>
+
+              {/* Right Column: Minimalist Arrow */}
+              <div
+                ref={(el) => {
+                  arrowRefs.current[index] = el;
+                }}
+                aria-hidden="true"
+                style={{ opacity: 0, transform: 'translate3d(-36px, 0, 0)' }}
+                className="col-span-1 order-1 flex items-center justify-end justify-self-end will-change-[transform,opacity] md:order-3"
+              >
+                <svg
+                  className="h-8 w-8 text-gold transition-transform duration-300 ease-out group-hover:translate-x-2 sm:h-10 sm:w-10 lg:h-12 lg:w-12"
+                  viewBox="0 0 48 48"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M6 24H40M27 11L40 24L27 37"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="square"
+                  />
+                </svg>
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {/* Bottom Editorial Footer Block */}
+      <div
+        ref={footerRef}
+        style={{ opacity: 0.34 }}
+        className="mx-auto w-full max-w-[1440px] px-6 pt-16 will-change-[opacity] sm:px-10 sm:pt-20 lg:px-16 lg:pt-24"
+      >
+        <div className="max-w-xl">
+          <p className="font-cormorant text-2xl font-light leading-[1.28] tracking-[0.02em] text-[#ECECE8]/55 sm:text-3xl lg:text-[2rem]">
+            <span className="text-[#ECECE8]">
+              Eight avenues united by one purpose—empowering UCSC undergraduates
+            </span>{' '}
+            to lead with empathy, craft, and <span className="text-gold">lasting impact.</span>
+          </p>
+
+          <div className="mt-7">
+            <Link
+              to="/avenues/club-service"
+              className="group inline-flex items-center gap-3 rounded-full border border-gold/60 bg-gold/10 px-6 py-2.5 font-cormorant text-xs uppercase tracking-[0.22em] text-gold transition-colors duration-300 hover:bg-gold hover:text-black sm:text-sm"
+            >
+              <span>Explore Our Avenues</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export default Avenues;
-

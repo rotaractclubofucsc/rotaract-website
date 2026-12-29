@@ -15,7 +15,6 @@ import {
   TrendingUp,
   X
 } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import {
   getArticles,
@@ -25,6 +24,7 @@ import {
   Article
 } from '../lib/blogData';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { EditorialPageHero } from '../components/ui/EditorialPageHero';
 import { Reveal } from '../components/ui/Reveal';
 
 type Filters = {
@@ -161,113 +161,70 @@ export function BlogPage() {
   };
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#ECECE8] pb-24 text-ink selection:bg-[#C5A047] selection:text-black dark:bg-[#0A0606] dark:text-white">
-      {/* ── CINEMATIC HERO SECTION ─────────────────────────────────── */}
-      <section className="relative isolate min-h-[580px] overflow-hidden px-6 pb-28 pt-24 md:min-h-[640px] md:pt-32">
-        {/* Background Image with Gentle Gradient Overlay */}
-        <img
-          src="/3192413d-6ab1-4400-8553-9adae65bcc27.jpg"
-          alt="Rotaractors sharing ideas and collaborating"
-          className="absolute inset-0 -z-20 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/80 to-ink/30" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#ECECE8] via-transparent to-ink/40 dark:from-[#0A0606]" />
-
-        {/* Ambient Blur Orbs */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-28 top-20 -z-10 h-96 w-96 rounded-full bg-[#C5A047]/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-20 bottom-10 -z-10 h-80 w-80 rounded-full bg-[#0A2472]/30 blur-3xl"
-        />
-
-        {/* Rotating Dashed Gold Halo */}
-        <motion.div
-          aria-hidden="true"
-          animate={{ rotate: 360 }}
-          transition={{ duration: 32, repeat: Infinity, ease: 'linear' }}
-          className="pointer-events-none absolute right-[10%] top-24 hidden h-56 w-56 rounded-full border border-dashed border-[#C5A047]/30 lg:block"
-        />
-
-        <div className="mx-auto max-w-6xl">
-          {/* Breadcrumb */}
-          <nav className="mb-6 flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-white/60">
-            <Link to="/" className="transition-colors hover:text-[#C5A047]">
-              Home
-            </Link>
-            <span>/</span>
-            <span className="text-[#C5A047]">Journal & Blog</span>
-          </nav>
-
-          <Reveal className="max-w-3xl">
-            {/* Pill Badge */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-[#C5A047] backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5 text-[#C5A047]" />
-              Rotaract UCSC Gazette
-            </div>
-
-            <h1 className="mt-6 font-cormorant text-5xl font-light uppercase leading-[1.05] tracking-[0.04em] text-white md:text-7xl">
-              Stories That <br />
-              <span className="italic text-[#C5A047]">Shape Tomorrow.</span>
-            </h1>
-
-            <p className="mt-6 max-w-2xl text-base leading-8 text-white/75 md:text-lg">
-              Field notes, personal reflections, and behind-the-scenes dispatches from the young
-              leaders, innovators, and changemakers of the Rotaract Club of UCSC.
-            </p>
-          </Reveal>
-
-          {/* Search Box in Hero */}
-          <Reveal delay={0.12} className="mt-10 max-w-2xl">
-            <div className="group relative flex items-center rounded-full border border-white/25 bg-black/40 px-5 py-3.5 backdrop-blur-xl transition-all focus-within:border-[#C5A047] focus-within:bg-black/60 hover:border-white/40">
-              <Search className="h-5 w-5 text-[#C5A047] shrink-0" />
-              <input
-                type="text"
-                value={filters.query}
-                onChange={(e) => setFilters({ ...filters, query: e.target.value })}
-                placeholder="Search articles by keyword, author, avenue or topic..."
-                className="ml-3 w-full bg-transparent text-sm text-white placeholder-white/50 outline-none"
-              />
-              {filters.query && (
-                <button
-                  type="button"
-                  onClick={() => setFilters({ ...filters, query: '' })}
-                  className="rounded-full p-1 text-white/60 transition hover:bg-white/10 hover:text-white"
-                  aria-label="Clear search"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          </Reveal>
-
-          {/* Quick Metrics Bar */}
-          <Reveal
-            delay={0.2}
-            className="mt-12 grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-3xl border border-white/15 bg-white/10 sm:grid-cols-4"
-          >
-            {[
-              { label: 'Published Stories', value: isLoading ? '…' : String(articles.length).padStart(2, '0'), icon: BookOpen },
-              { label: 'Total Reads', value: isLoading ? '…' : totalReads.toLocaleString(), icon: Eye },
-              { label: 'Total Likes', value: isLoading ? '…' : totalLikes.toLocaleString(), icon: Heart },
-              { label: 'Total Saves', value: isLoading ? '…' : totalSaves.toLocaleString(), icon: Bookmark }
-            ].map(({ label, value, icon: Icon }) => (
-              <div key={label} className="bg-black/45 p-5 backdrop-blur-md">
-                <Icon className="h-4 w-4 text-[#C5A047]" />
-                <p className="mt-3 font-cormorant text-3xl font-light text-white">{value}</p>
-                <p className="mt-1 text-[11px] font-medium tracking-wider uppercase text-white/50">
-                  {label}
-                </p>
-              </div>
-            ))}
-          </Reveal>
+    <EditorialPageHero
+      backgroundImage="/3192413d-6ab1-4400-8553-9adae65bcc27.jpg"
+      backgroundAlt="Rotaractors sharing ideas and collaborating"
+      heroTitlePrimary="The UCSC"
+      heroTitleAccent="Journal"
+      overviewTitlePrimary="Stories That"
+      overviewTitleAccent="Shape Tomorrow"
+      overviewSubtitle="Rotaract Club of UCSC · Gazette & Blog"
+      tagline="“Field notes from young changemakers.”"
+      subTagline="Personal reflections, project chronicles, and dispatches from across our avenues."
+      metrics={[
+        {
+          value: isLoading ? '…' : String(articles.length).padStart(2, '0'),
+          label: 'Published Stories'
+        },
+        {
+          value: isLoading ? '…' : totalReads.toLocaleString(),
+          label: 'Total Reads'
+        },
+        {
+          value: isLoading ? '…' : totalLikes.toLocaleString(),
+          label: 'Total Likes'
+        },
+        {
+          value: isLoading ? '…' : totalSaves.toLocaleString(),
+          label: 'Total Saves'
+        }
+      ]}
+      eyebrow="Editorial Dispatches"
+      leadParagraph="Every initiative leaves behind more than numbers—it leaves stories of learning, resilience, and shared humanity told by the students who lived them."
+      secondaryParagraph="Read reflections from project chairs, avenue directors, and volunteers documenting how youth-led service shapes our campus and communities."
+      rightExtra={
+        <div className="group relative flex items-center border border-white/25 bg-black/45 px-4 py-3 backdrop-blur-md transition-colors focus-within:border-[#C5A047]">
+          <Search className="h-4 w-4 shrink-0 text-[#C5A047]" />
+          <input
+            type="text"
+            value={filters.query}
+            onChange={(e) => setFilters({ ...filters, query: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                document.getElementById('blog-stories')?.scrollIntoView({ behavior: 'smooth' });
+              }
+            }}
+            placeholder="Search articles by keyword, author, avenue or topic..."
+            className="ml-3 w-full bg-transparent text-sm text-white placeholder-white/50 outline-none"
+          />
+          {filters.query && (
+            <button
+              type="button"
+              onClick={() => setFilters({ ...filters, query: '' })}
+              className="rounded-full p-1 text-white/60 transition hover:bg-white/10 hover:text-white"
+              aria-label="Clear search"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
-      </section>
+      }
+      actions={[{ label: 'Read Dispatches', href: '#blog-stories', variant: 'primary' }]}
+      contentClassName="bg-[#ECECE8] pb-24 pt-14 text-ink dark:bg-[#0A0606] dark:text-white"
+    >
 
       {/* ── FILTER & CATEGORY NAVIGATION ───────────────────────────── */}
-      <section className="relative z-10 mx-auto -mt-6 max-w-6xl px-6">
+      <section id="blog-stories" className="relative z-10 mx-auto max-w-6xl scroll-mt-24 px-6">
         <div className="rounded-3xl border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl dark:border-white/10 dark:bg-[#120E15]/90">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             {/* Category Pills */}
@@ -732,6 +689,6 @@ export function BlogPage() {
           </div>
         </Reveal>
       </section>
-    </main>
+    </EditorialPageHero>
   );
 }

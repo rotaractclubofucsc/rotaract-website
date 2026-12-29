@@ -23,7 +23,7 @@ export function ProjectFilterPanel({ filters, onChange, resultCount }: ProjectFi
   const update = (field: keyof ProjectFilters, value: string | boolean) => onChange({ ...filters, [field]: value });
 
   return (
-    <section aria-label="Project filters" className="relative z-10 mx-auto -mt-10 max-w-6xl px-6">
+    <section id="projects-catalog" aria-label="Project filters" className="relative z-10 mx-auto scroll-mt-24 max-w-6xl px-6">
       <div className="rounded-4xl border border-white/60 bg-white/85 p-4 shadow-soft backdrop-blur-xl dark:border-white/10 dark:bg-ink/85 md:p-5">
         <div className="grid gap-3 lg:grid-cols-[1.4fr_repeat(4,1fr)_auto]">
           <label className="relative block"><span className="sr-only">Search projects</span><SearchIcon className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-500 dark:text-gold" /><input value={filters.query} onChange={(event) => update('query', event.target.value)} placeholder="Search stories, causes or teams" className="w-full rounded-2xl border border-ink/10 bg-cream py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-ink/35 focus:border-navy-500 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-white/35 dark:focus:border-gold" /></label>
