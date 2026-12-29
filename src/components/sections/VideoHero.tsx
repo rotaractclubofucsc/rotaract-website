@@ -9,6 +9,8 @@ import { StaggeredMenu } from '../StaggeredMenu';
 import DriftWall from './DriftWall';
 
 export function VideoHero() {
+  const heroContainerRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [portalOnCream, setPortalOnCream] = useState(false);
@@ -55,12 +57,35 @@ export function VideoHero() {
         // Autoplay may be restricted until interaction
       });
     }
+
+    const container = heroContainerRef.current;
+    const backdrop = backdropRef.current;
+    if (!container || !backdrop || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const isVisible = entries.some((entry) => entry.isIntersecting);
+        if (isVisible) {
+          backdrop.style.visibility = 'visible';
+          videoRef.current?.play().catch(() => {
+            // Autoplay may be restricted until interaction
+          });
+        } else {
+          videoRef.current?.pause();
+          backdrop.style.visibility = 'hidden';
+        }
+      },
+      { rootMargin: '150px 0px 150px 0px' }
+    );
+
+    observer.observe(container);
+    return () => observer.disconnect();
   }, []);
 
   return (
-    <div id="new-hero-container" className="relative w-full bg-black text-white">
+    <div ref={heroContainerRef} id="new-hero-container" className="relative w-full bg-black text-white">
       {/* ── FIXED BACKGROUND VIDEO & PROGRESSIVE OVERLAYS ────────────────── */}
-      <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+      <div ref={backdropRef} className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
         <motion.div className="h-full w-full" style={{ filter: videoFilter }}>
           <video
             ref={videoRef}
