@@ -93,6 +93,9 @@ export function Avenues() {
   const rowElsRef = useRef<(HTMLAnchorElement | null)[]>([]);
   const bgRefs = useRef<(HTMLDivElement | null)[]>([]);
   const imgRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const shutterTopRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const shutterBottomRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const edgeGlowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const underlineRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const arrowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const metaRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -139,20 +142,37 @@ export function Avenues() {
     const applyRowStyles = (i: number, p: number, y: number) => {
       const clampedP = p < 0.001 ? 0 : p > 0.999 ? 1 : p;
 
-      // Staggered GPU-only choreography: photo -> text focus -> underline -> arrow
-      const pBg = smoothRange(0.0, 0.86, clampedP);
+      // Staggered GPU-only choreography: eye-open shutter -> text focus -> underline -> arrow
+      const pOpen = smoothRange(0.0, 0.88, clampedP);
       const pText = smoothRange(0.04, 0.9, clampedP);
       const pLine = smoothRange(0.16, 0.96, clampedP);
       const pArrow = smoothRange(0.24, 1.0, clampedP);
 
       const bgEl = bgRefs.current[i];
       if (bgEl) {
-        bgEl.style.opacity = pBg.toFixed(4);
+        bgEl.style.visibility = pOpen > 0.002 ? 'visible' : 'hidden';
+        bgEl.style.opacity = pOpen.toFixed(4);
+      }
+
+      // Eye-open / eye-close horizontal shutters parting from center midline
+      const openPct = pOpen * 102;
+      const shutterTopEl = shutterTopRefs.current[i];
+      if (shutterTopEl) {
+        shutterTopEl.style.transform = `translate3d(0, ${(-openPct).toFixed(2)}%, 0)`;
+      }
+      const shutterBottomEl = shutterBottomRefs.current[i];
+      if (shutterBottomEl) {
+        shutterBottomEl.style.transform = `translate3d(0, ${openPct.toFixed(2)}%, 0)`;
+      }
+
+      const edgeGlowEl = edgeGlowRefs.current[i];
+      if (edgeGlowEl) {
+        edgeGlowEl.style.opacity = pLine.toFixed(4);
       }
 
       const imgEl = imgRefs.current[i];
       if (imgEl) {
-        const scale = 1.1 - pBg * 0.09;
+        const scale = 1.09 - pOpen * 0.09;
         imgEl.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
       }
 
@@ -391,12 +411,12 @@ export function Avenues() {
             style={{ contain: 'layout style paint' }}
             className="group relative block w-full overflow-hidden border-b border-gold/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold/80"
           >
-            {/* Full-Bleed Background Photograph Layer */}
+            {/* Full-Bleed Background Photograph Layer (cut-in/cut-out via eye shutters) */}
             <div
               ref={(el) => {
                 bgRefs.current[index] = el;
               }}
-              style={{ opacity: 0 }}
+              style={{ visibility: 'hidden', opacity: 0 }}
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 overflow-hidden will-change-[opacity]"
             >
@@ -404,7 +424,7 @@ export function Avenues() {
                 ref={(el) => {
                   imgRefs.current[index] = el;
                 }}
-                style={{ transform: 'translate3d(0, 0, 0) scale(1.1)' }}
+                style={{ transform: 'translate3d(0, 0, 0) scale(1.09)' }}
                 className="absolute -inset-y-12 inset-x-0 will-change-transform"
               >
                 <img
@@ -418,14 +438,38 @@ export function Avenues() {
                 />
               </div>
 
-              {/* Moody readability scrims */}
+              {/* Original moody dark scrims */}
               <div className="absolute inset-0 bg-black/45" />
               <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/60" />
               <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/65" />
 
+              {/* Eye-open / eye-close black eyelid shutters parting from center */}
+              <div
+                ref={(el) => {
+                  shutterTopRefs.current[index] = el;
+                }}
+                style={{ transform: 'translate3d(0, 0%, 0)' }}
+                className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-[calc(50%+1px)] bg-black will-change-transform"
+              />
+              <div
+                ref={(el) => {
+                  shutterBottomRefs.current[index] = el;
+                }}
+                style={{ transform: 'translate3d(0, 0%, 0)' }}
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-[calc(50%+1px)] bg-black will-change-transform"
+              />
+
               {/* Subtle active gold edge shimmer */}
-              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/55 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold/55 to-transparent" />
+              <div
+                ref={(el) => {
+                  edgeGlowRefs.current[index] = el;
+                }}
+                style={{ opacity: 0 }}
+                className="pointer-events-none absolute inset-0 z-[6] will-change-[opacity]"
+              >
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/65 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold/65 to-transparent" />
+              </div>
             </div>
 
             {/* Foreground Content Grid */}
@@ -441,7 +485,7 @@ export function Avenues() {
                 <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-gold/45 bg-gold/[0.06] font-mono text-[11px] tracking-wider tabular-nums text-gold sm:h-8 sm:w-8">
                   {avenue.number}
                 </span>
-                <p className="max-w-[290px] font-body text-xs font-light leading-[1.65] text-[#ECECE8] sm:text-[13px] md:max-w-[270px]">
+                <p className="max-w-[290px] font-body text-xs font-light leading-[1.65] text-[#ECECE8] [text-shadow:0_1px_10px_rgba(0,0,0,0.85)] sm:text-[13px] md:max-w-[270px]">
                   {avenue.description}
                 </p>
               </div>
@@ -453,7 +497,7 @@ export function Avenues() {
                     titleRefs.current[index] = el;
                   }}
                   style={{ opacity: 0.28, transform: 'translate3d(0, 6px, 0) scale(0.965)' }}
-                  className="relative inline-block origin-left pb-2 font-cormorant text-[1.5rem] font-light uppercase leading-[1.08] tracking-[0.06em] text-gold will-change-[transform,opacity] sm:pb-2.5 sm:text-[1.95rem] md:text-[2.15rem] lg:text-[2.55rem] xl:text-[2.85rem]"
+                  className="relative inline-block origin-left pb-2 font-cormorant text-[1.5rem] font-light uppercase leading-[1.08] tracking-[0.06em] text-gold [text-shadow:0_2px_16px_rgba(0,0,0,0.8)] will-change-[transform,opacity] sm:pb-2.5 sm:text-[1.95rem] md:text-[2.15rem] lg:text-[2.55rem] xl:text-[2.85rem]"
                 >
                   {avenue.title}
                   <span

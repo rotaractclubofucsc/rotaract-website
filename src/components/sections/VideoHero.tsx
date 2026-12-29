@@ -135,18 +135,16 @@ export function VideoHero() {
           <img
             src="/Logo-White-1.png"
             alt="Rotaract Club of UCSC Logo"
-            className={`h-12 w-auto object-contain sm:h-14 md:h-16 drop-shadow-sm transition-[filter] duration-300 ${
-              portalOnCream ? 'brightness-0' : 'brightness-0 invert'
-            }`}
+            className={`h-12 w-auto object-contain sm:h-14 md:h-16 drop-shadow-sm transition-[filter] duration-300 ${portalOnCream ? 'brightness-0' : 'brightness-0 invert'
+              }`}
           />
         </Link>
 
         {/* Top-Right: Editorial Nav Bar (Links hover to gold rgb(197, 160, 71)) */}
         <nav className="hidden items-center gap-8 md:flex">
           <ul
-            className={`flex items-center gap-8 font-cormorant text-base tracking-[0.2em] uppercase transition-colors duration-300 ${
-              portalOnCream ? 'text-ink/80' : 'text-white/90'
-            }`}
+            className={`flex items-center gap-8 font-cormorant text-base tracking-[0.2em] uppercase transition-colors duration-300 ${portalOnCream ? 'text-ink/80' : 'text-white/90'
+              }`}
           >
             {heroNavLinks.map((link) => {
               const isAvenues = link.label.toLowerCase() === 'avenues';
@@ -167,9 +165,8 @@ export function VideoHero() {
                     >
                       <span>{link.label}</span>
                       <ChevronDown
-                        className={`h-4 w-4 transition-transform duration-200 ${
-                          avenuesOpen ? 'rotate-180 text-[#C5A047]' : ''
-                        }`}
+                        className={`h-4 w-4 transition-transform duration-200 ${avenuesOpen ? 'rotate-180 text-[#C5A047]' : ''
+                          }`}
                       />
                     </button>
 
@@ -255,62 +252,62 @@ export function VideoHero() {
         </section>
 
 
-      {/* ── SECTION 2: WHAT WE DO (Scroll-Down Placeholder Section) ───────── */}
-      <section
-        id="what-we-do-placeholder"
-        aria-label="What We Do — Rotaract Club of UCSC"
-        className="relative z-20 flex min-h-screen w-full items-center px-6 py-28 sm:px-12 lg:py-36"
-      >
-        <div className="mx-auto w-full max-w-7xl">
-          <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
-            {/* Left Column: Typography & Subtitles (red watermark removed) */}
-            <div className="relative lg:col-span-7">
-              {/* Foreground Title */}
-              <h2 className="relative z-10 font-cormorant text-3xl font-light uppercase leading-[1.1] tracking-[0.09em] text-white sm:text-4xl md:text-5xl lg:text-[4.25rem]">
-                What We <span style={{ color: 'rgb(197, 160, 71)' }} className="font-normal">Do</span>
-              </h2>
+        {/* ── SECTION 2: WHAT WE DO (Scroll-Down Placeholder Section) ───────── */}
+        <section
+          id="what-we-do-placeholder"
+          aria-label="What We Do — Rotaract Club of UCSC"
+          className="relative z-20 flex min-h-screen w-full items-center px-6 py-28 sm:px-12 lg:py-36"
+        >
+          <div className="mx-auto w-full max-w-7xl">
+            <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
+              {/* Left Column: Typography & Subtitles (red watermark removed) */}
+              <div className="relative lg:col-span-7">
+                {/* Foreground Title */}
+                <h2 className="relative z-10 font-cormorant text-3xl font-light uppercase leading-[1.1] tracking-[0.09em] text-white sm:text-4xl md:text-5xl lg:text-[4.25rem]">
+                  What We <span style={{ color: 'rgb(197, 160, 71)' }} className="font-normal">Do</span>
+                </h2>
 
-              <p className="relative z-10 mt-3 font-cormorant text-sm uppercase tracking-[0.24em] text-white/60 sm:text-base">
-                About Rotaract Club of UCSC
-              </p>
+                <p className="relative z-10 mt-3 font-cormorant text-sm uppercase tracking-[0.24em] text-white/60 sm:text-base">
+                  About Rotaract Club of UCSC
+                </p>
 
-              {/* Catchphrase Lines */}
-              <div className="relative z-10 mt-10 space-y-2 font-cormorant text-2xl font-light tracking-wide text-white/90 sm:text-3xl">
-                <p>Service with purpose and conviction.</p>
-                <p>Creating ripples far beyond our campus.</p>
+                {/* Catchphrase Lines */}
+                <div className="relative z-10 mt-10 space-y-2 font-cormorant text-2xl font-light tracking-wide text-white/90 sm:text-3xl">
+                  <p>Service with purpose and conviction.</p>
+                  <p>Creating ripples far beyond our campus.</p>
+                </div>
               </div>
-            </div>
 
-            {/* Right Column: Editorial Paragraph & CTA Button */}
-            <div className="flex flex-col items-start space-y-6 lg:col-span-5 lg:pt-16">
-              <span className="font-mono text-xs uppercase tracking-[0.25em] text-white/50">
-                About
-              </span>
+              {/* Right Column: Editorial Paragraph & CTA Button */}
+              <div className="flex flex-col items-start space-y-6 lg:col-span-5 lg:pt-16">
+                <span className="font-mono text-xs uppercase tracking-[0.25em] text-white/50">
+                  About
+                </span>
 
-              <p className="font-body text-base font-light leading-relaxed text-white/85 sm:text-lg">
-                Rotaract Club of UCSC brings together passionate students, innovators, and changemakers dedicated to sustainable impact. Through our core avenues of service, we channel youthful energy into structured action—championing youth leadership, community welfare, and digital literacy across the nation.
-              </p>
+                <p className="font-body text-base font-light leading-relaxed text-white/85 sm:text-lg">
+                  Rotaract Club of UCSC brings together passionate students, innovators, and changemakers dedicated to sustainable impact. Through our core avenues of service, we channel youthful energy into structured action—championing youth leadership, community welfare, and digital literacy across the nation.
+                </p>
 
-              <p className="font-body text-sm font-light leading-relaxed text-white/65">
-                Beyond campus boundaries, our initiatives foster international fellowship, professional acumen, and enduring connections that empower the next generation of societal leaders.
-              </p>
+                <p className="font-body text-sm font-light leading-relaxed text-white/65">
+                  Beyond campus boundaries, our initiatives foster international fellowship, professional acumen, and enduring connections that empower the next generation of societal leaders.
+                </p>
 
-              {/* Action Button with Red Diamond (matching reference button) */}
-              <div className="pt-4">
-                <Link
-                  to="/projects"
-                  className="group inline-flex items-center gap-3 border border-white bg-white px-7 py-3.5 font-cormorant text-sm uppercase tracking-[0.22em] text-black transition-all duration-300 hover:bg-transparent hover:text-white"
-                >
-                  <span>Discover Our Initiatives</span>
-                  <span className="text-red-600 transition-transform duration-300 group-hover:translate-x-1">
-                    ♦
-                  </span>
-                </Link>
+                {/* Action Button with Red Diamond (matching reference button) */}
+                <div className="pt-4">
+                  <Link
+                    to="/projects"
+                    className="group inline-flex items-center gap-3 border border-white bg-white px-7 py-3.5 font-cormorant text-sm uppercase tracking-[0.22em] text-black transition-all duration-300 hover:bg-transparent hover:text-white"
+                  >
+                    <span>Discover Our Initiatives</span>
+                    <span className="text-red-600 transition-transform duration-300 group-hover:translate-x-1">
+                      ♦
+                    </span>
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
       </div>
 
       {/* ── SECTION 3: RACUCSC ZOOM-THROUGH TRANSITION ───────────────────── */}
@@ -481,9 +478,9 @@ function RacUcscPortalSection({
         drawPortal(scale);
       }
 
-      // GPU-composited scrim replacing animated CSS grayscale/contrast filter
+      // GPU-composited scrim fading completely clear once gallery opens
       if (scrimRef.current) {
-        const scrimOpacity = 0.55 - smoothRange(0.42, 0.76, clamped) * 0.47;
+        const scrimOpacity = 0.55 * (1 - smoothRange(0.42, 0.72, clamped));
         scrimRef.current.style.opacity = scrimOpacity.toFixed(4);
       }
 
@@ -627,7 +624,8 @@ function RacUcscPortalSection({
             roll={0}
             pauseOnHover={false}
             interactive={false}
-            grayscale={false}
+            hoverReveal={true}
+            grayscale={true}
           />
         </div>
 

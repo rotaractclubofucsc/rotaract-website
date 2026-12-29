@@ -32,6 +32,7 @@ interface DriftWallProps {
   parallax?: number;
   pauseOnHover?: boolean;
   interactive?: boolean;
+  hoverReveal?: boolean;
   lift?: number;
   fade?: number;
   dim?: number;
@@ -68,6 +69,7 @@ export default function DriftWall({
   parallax = 0.6,
   pauseOnHover = false,
   interactive = true,
+  hoverReveal = false,
   lift = 64,
   fade = 0.6,
   dim = 0.55,
@@ -292,7 +294,13 @@ export default function DriftWall({
     [fade]
   );
 
-  const imgFilterClass = grayscale ? '[filter:grayscale(1)_saturate(0.92)]' : '';
+  const imgFilterClass = hoverReveal
+    ? grayscale
+      ? 'transform-gpu [backface-visibility:hidden] [filter:grayscale(1)_brightness(0.85)] transition-[filter,transform] duration-500 ease-out group-hover/tile:[filter:grayscale(0)_brightness(1.06)_saturate(1.1)] group-hover/tile:scale-[1.05]'
+      : 'transform-gpu [backface-visibility:hidden] transition-transform duration-500 ease-out group-hover/tile:scale-[1.05]'
+    : grayscale
+      ? '[filter:grayscale(1)_saturate(0.92)]'
+      : '';
 
   const renderTile = (item: DriftWallItem, id: string, column: number) => {
     const inner = (
@@ -300,7 +308,9 @@ export default function DriftWall({
         className={`pointer-events-none absolute inset-[calc(var(--dw-gap)/2)] block overflow-hidden rounded-[var(--dw-radius)] bg-[#0b0b12] opacity-[var(--dw-dim)] ${
           interactive
             ? 'transition-[transform,opacity,box-shadow] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-[.is-active]/tile:opacity-100 group-[.is-active]/tile:[transform:translateZ(var(--dw-lift))] group-[.is-active]/tile:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.7)] group-focus-visible/tile:opacity-100 group-focus-visible/tile:[transform:translateZ(var(--dw-lift))]'
-            : ''
+            : hoverReveal
+              ? 'transition-[opacity,box-shadow] duration-500 ease-out group-hover/tile:opacity-100 group-hover/tile:ring-1 group-hover/tile:ring-gold/70 group-hover/tile:shadow-[0_18px_45px_-10px_rgba(0,0,0,0.85)]'
+              : ''
         }`}
       >
         <img
@@ -317,7 +327,11 @@ export default function DriftWall({
         />
         <span
           className={`pointer-events-none absolute inset-0 bg-[var(--dw-overlay)] opacity-[0.42] ${
-            interactive ? 'transition-opacity duration-[420ms] group-[.is-active]/tile:opacity-0' : ''
+            interactive
+              ? 'transition-opacity duration-[420ms] group-[.is-active]/tile:opacity-0'
+              : hoverReveal
+                ? 'transition-opacity duration-500 group-hover/tile:opacity-0'
+                : ''
           }`}
           aria-hidden="true"
         />
@@ -328,7 +342,9 @@ export default function DriftWall({
       return (
         <div
           key={id}
-          className="relative block h-[calc(var(--dw-tile-h)+var(--dw-gap))] w-full flex-none"
+          className={`group/tile relative block h-[calc(var(--dw-tile-h)+var(--dw-gap))] w-full flex-none ${
+            hoverReveal ? 'pointer-events-auto cursor-pointer' : ''
+          }`}
         >
           {inner}
         </div>
@@ -386,19 +402,27 @@ export default function DriftWall({
     >
       <div
         ref={planeRef}
-        className={`absolute left-1/2 top-1/2 flex flex-row [transform-style:preserve-3d] [transform-origin:50%_50%] will-change-transform ${
-          interactive ? 'cursor-pointer' : 'pointer-events-none'
+        className={`absolute left-1/2 top-1/2 flex flex-row [transform-origin:50%_50%] will-change-transform ${
+          interactive
+            ? '[transform-style:preserve-3d] cursor-pointer'
+            : hoverReveal
+              ? 'pointer-events-auto'
+              : 'pointer-events-none'
         }`}
       >
         {columnItems.map((columnItemsForColumn, column) => {
           const meta = columnMeta[column];
           return (
             <div
-              className="relative w-[calc(var(--dw-tile-w)+var(--dw-gap))] [transform-style:preserve-3d]"
+              className={`relative w-[calc(var(--dw-tile-w)+var(--dw-gap))] ${
+                interactive ? '[transform-style:preserve-3d]' : ''
+              }`}
               key={`column-${column}`}
             >
               <div
-                className="flex flex-col [transform-style:preserve-3d] will-change-transform"
+                className={`flex flex-col will-change-transform ${
+                  interactive ? '[transform-style:preserve-3d]' : ''
+                }`}
                 ref={(element) => {
                   trackRefs.current[column] = element;
                 }}
