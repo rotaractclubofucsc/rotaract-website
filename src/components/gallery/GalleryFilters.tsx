@@ -33,7 +33,7 @@ export function GalleryFilters({ filters, options, onChange, onClear }: GalleryF
   const hasFilters = Object.entries(filters).some(([key, value]) => key !== 'sort' && value !== '' && value !== 'all');
 
   return (
-    <section aria-label="Search and filter photos" className="relative z-10 mx-auto -mt-12 max-w-6xl px-6">
+    <section aria-label="Search and filter photos" className="relative z-10 mx-auto max-w-6xl px-6 pt-14">
       <div className="rounded-4xl border border-white/50 bg-white/90 p-4 shadow-soft backdrop-blur-xl dark:border-white/10 dark:bg-ink/90">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <label className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl bg-cream px-4 py-3 dark:bg-white/5">

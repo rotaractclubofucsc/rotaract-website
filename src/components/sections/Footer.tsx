@@ -93,7 +93,7 @@ export function Footer() {
   ];
 
   return (
-    <footer id="contact" className="relative w-full overflow-hidden bg-[#0A0606] text-white/70">
+    <footer id="contact" className="relative z-20 w-full overflow-hidden bg-[#0A0606] text-white/70">
       <div ref={landscapeRef} className="relative isolate h-[17rem] overflow-hidden bg-[#ebe5d8] sm:h-[24rem] lg:h-[30rem]">
         {/* Soft gradient into footer background rather than a harsh cut */}
         <div className="absolute inset-x-0 bottom-0 z-[5] h-20 bg-gradient-to-t from-[#0A0606] via-[#0A0606]/95 to-transparent sm:h-32 lg:h-40" />

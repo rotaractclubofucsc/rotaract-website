@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown as ArrowDownIcon, Facebook as FacebookIcon, Instagram as InstagramIcon, Linkedin as LinkedinIcon, Mail as MailIcon, Sparkles as SparklesIcon } from 'lucide-react';
+import { Facebook as FacebookIcon, Instagram as InstagramIcon, Linkedin as LinkedinIcon, Mail as MailIcon } from 'lucide-react';
+import { EditorialPageHero } from '../components/ui/EditorialPageHero';
 import { Reveal } from '../components/ui/Reveal';
 import { getLeadershipMembers, fetchLeadershipFromSupabase, LEADERSHIP_VALUES, type LeadershipMember } from '../lib/leadershipData';
 
@@ -119,28 +120,31 @@ export function BoardPage() {
   const directorMembers = members.filter((m) => m.committee === 'directors');
 
   return (
-    <main className="overflow-hidden bg-cream text-ink dark:bg-ink dark:text-white">
-      <section className="relative isolate min-h-[720px] overflow-hidden px-6 pb-24 pt-28 md:min-h-[800px] md:pb-32 md:pt-44">
-        <img src={LEADERSHIP_HERO_IMAGE} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/85 to-ink/30" />
-        <div className="mx-auto flex min-h-[560px] max-w-6xl flex-col justify-end">
-          <Reveal className="max-w-3xl">
-            <div className="flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 font-mono text-xs font-bold uppercase tracking-[0.18em] text-gold backdrop-blur-md">
-              <SparklesIcon className="h-3.5 w-3.5" /> 2025 / 26 Board
-            </div>
-            <h1 className="mt-6 font-cormorant text-5xl font-light uppercase leading-[.96] tracking-[.06em] text-white md:text-8xl">
-              Meet Our<br /><span className="text-gold">Leadership.</span>
-            </h1>
-            <p className="mt-7 max-w-xl text-lg leading-8 text-white/75">
-              A group of curious, grounded young leaders shaping the club’s next chapter with care, courage and a lot of collective energy.
-            </p>
-          </Reveal>
-          <a href="#leadership" className="mt-14 flex w-fit items-center gap-3 text-sm font-semibold text-white/80 transition hover:text-gold">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10"><ArrowDownIcon className="h-4 w-4" /></span>
-            Meet the people
-          </a>
-        </div>
-      </section>
+    <EditorialPageHero
+      backgroundImage={LEADERSHIP_HERO_IMAGE}
+      backgroundAlt="Rotaract Club of UCSC leadership and executive committee"
+      heroTitlePrimary="Meet Our"
+      heroTitleAccent="Leadership"
+      overviewTitlePrimary="Board of"
+      overviewTitleAccent="Directors"
+      overviewSubtitle="Rotaract Club of UCSC · 2025 / 26 Tenure"
+      tagline="“Leadership is service made visible.”"
+      subTagline="Curious, grounded young leaders shaping the club’s next chapter with care and courage."
+      metrics={[
+        { value: String(excoMembers.length), label: 'Executive Committee' },
+        { value: String(directorMembers.length), label: 'Avenue Directors' },
+        { value: '8', label: 'Avenues of Service' },
+        { value: '25/26', label: 'Charter Tenure' }
+      ]}
+      eyebrow="Stewardship & Vision"
+      leadParagraph="Our Executive Committee and Avenue Directors bring together diverse perspectives united by one belief: young people can build the kind of change they want to see."
+      secondaryParagraph="Each leader stewards teams, partnerships, and flagship initiatives across campus and beyond—guiding Rotaract UCSC with transparency, empathy, and excellence."
+      actions={[
+        { label: 'Executive Committee', href: '#leadership', variant: 'primary' },
+        { label: 'Avenue Directors', href: '#directors-section', variant: 'secondary' }
+      ]}
+      contentClassName="bg-cream text-ink dark:bg-ink dark:text-white"
+    >
 
       <section id="leadership" className="scroll-mt-28 px-6 pb-24 pt-24 md:pb-32 md:pt-32">
         <div className="mx-auto max-w-7xl">
@@ -155,7 +159,7 @@ export function BoardPage() {
         </div>
       </section>
 
-      <section className="bg-ink px-6 py-24 text-white md:py-32">
+      <section id="directors-section" className="scroll-mt-20 bg-ink px-6 py-24 text-white md:py-32">
         <div className="mx-auto max-w-7xl">
           <Reveal className="mb-16 max-w-2xl">
             <p className="font-mono text-xs font-bold uppercase tracking-[.2em] text-gold">Directors</p>
@@ -185,6 +189,6 @@ export function BoardPage() {
           </div>
         </div>
       </section>
-    </main>
+    </EditorialPageHero>
   );
 }
