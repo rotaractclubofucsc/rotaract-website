@@ -1,21 +1,229 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ProjectDiscoveryCard } from '../components/impact/ProjectDiscoveryCard';
-import { ProjectFilterPanel, type ProjectFilters } from '../components/impact/ProjectFilterPanel';
 import { EditorialPageHero } from '../components/ui/EditorialPageHero';
 import { Reveal } from '../components/ui/Reveal';
 import {
   getProjects,
   getCachedSupabaseProjects,
   fetchProjectsFromSupabase,
-  type ProjectCatalogItem
+  type ProjectCatalogItem,
 } from '../lib/impactData';
 import { isSupabaseConfigured } from '../lib/supabase';
 
-const initialFilters: ProjectFilters = { query: '', year: 'All years', avenue: 'All avenues', category: 'All categories', status: 'All status', collaboration: false, sort: 'Latest' };
 const PROJECTS_HERO_IMAGE = '/assets/avenues/professional_development.png';
 
+const STATEMENT_WORDS =
+  'ROTARACTORS BRING SHARP PURPOSE AND DEEP EMPATHY TO BUILD LASTING INITIATIVES THAT UPLIFT EVERY COMMUNITY.'.split(
+    ' '
+  );
+
+const smoothRange = (edge0: number, edge1: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+};
+
+function ProjectStatementSection() {
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const emblemRef = useRef<HTMLSpanElement>(null);
+  const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
+
+  const totalChars = useMemo(
+    () => STATEMENT_WORDS.reduce((sum, word) => sum + word.length, 0),
+    []
+  );
+
+  useEffect(() => {
+    const textEl = textRef.current;
+    if (!textEl) return;
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let reducedMotion = motionQuery.matches;
+    let textHeight = textEl.offsetHeight || 1;
+    const lastCharOpacity = new Float32Array(totalChars).fill(-1);
+    let lastEmblemOpacity = -1;
+
+    const applyProgress = (p: number) => {
+      const clamped = p < 0 ? 0 : p > 1 ? 1 : p;
+
+      // Inline gold Rotaract mark smoothly illuminates first
+      const emblemT = smoothRange(0, 0.14, clamped);
+      if (emblemRef.current && Math.abs(emblemT - lastEmblemOpacity) > 0.005) {
+        lastEmblemOpacity = emblemT;
+        emblemRef.current.style.opacity = (0.3 + emblemT * 0.7).toFixed(3);
+        const s = reducedMotion ? 1 : 0.9 + emblemT * 0.1;
+        emblemRef.current.style.transform = `translateY(0.06em) scale(${s.toFixed(3)})`;
+      }
+
+      // Strictly start bolding from letter #1 ('R') -> final '.' with zero layout reflow
+      const wave = 5;
+      const denom = Math.max(1, totalChars - 1);
+      const band = wave / Math.max(1, totalChars);
+      const head = clamped * (1 + band);
+
+      for (let i = 0; i < totalChars; i++) {
+        const charEl = charRefs.current[i];
+        if (!charEl) continue;
+
+        const charPos = i / denom;
+        const c = smoothRange(charPos, charPos + band, head);
+        const val = 0.16 + c * 0.84;
+
+        if (Math.abs(val - lastCharOpacity[i]) > 0.005) {
+          lastCharOpacity[i] = val;
+          charEl.style.opacity = val.toFixed(3);
+        }
+      }
+    };
+
+    let currentP = 0;
+    let lastAppliedP = -1;
+    let rafId = 0;
+    let lastTime = 0;
+
+    const tick = (now: number) => {
+      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0.016;
+      lastTime = now;
+
+      // Single DOM read per frame measuring the actual statement text element
+      const rectTop = textEl.getBoundingClientRect().top;
+      const vh = window.innerHeight || 1;
+      let rawP = Math.max(
+        0,
+        Math.min(1, (vh * 0.85 - rectTop) / Math.max(1, vh * 0.55 + textHeight * 0.2))
+      );
+
+      // Ensure full bold reveal before reaching the bottom of the page
+      if (
+        window.scrollY + vh >= document.documentElement.scrollHeight - 8 &&
+        rectTop < vh * 0.72
+      ) {
+        rawP = 1;
+      }
+
+      const dtLerp = reducedMotion ? 1 : 1 - Math.exp(-14 * dt);
+      let nextP = currentP + (rawP - currentP) * dtLerp;
+      let needsMoreFrames = false;
+
+      if (Math.abs(rawP - nextP) <= 0.0005) {
+        nextP = rawP;
+      } else {
+        needsMoreFrames = true;
+      }
+
+      currentP = nextP;
+
+      if (Math.abs(nextP - lastAppliedP) > 0.0003) {
+        lastAppliedP = nextP;
+        applyProgress(nextP);
+      }
+
+      if (needsMoreFrames) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+        lastTime = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const handleScroll = () => startLoop();
+    const handleResize = () => {
+      textHeight = textEl.offsetHeight || 1;
+      lastAppliedP = -1;
+      startLoop();
+    };
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+      lastAppliedP = -1;
+      startLoop();
+    };
+
+    tick(performance.now());
+
+    const resizeObserver = new ResizeObserver(() => {
+      textHeight = textEl.offsetHeight || 1;
+      lastAppliedP = -1;
+      startLoop();
+    });
+    resizeObserver.observe(textEl);
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
+    motionQuery.addEventListener?.('change', handleMotionChange);
+
+    return () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+      resizeObserver.disconnect();
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleResize);
+      motionQuery.removeEventListener?.('change', handleMotionChange);
+    };
+  }, [totalChars]);
+
+  let globalCharIdx = 0;
+
+  return (
+    <section
+      aria-label="Our Purpose Statement"
+      className="mx-auto max-w-6xl px-6 pt-28 pb-16 sm:pt-36 sm:pb-24 lg:pt-44 lg:pb-28"
+    >
+      <p className="mb-10 text-center font-mono text-[11px] uppercase tracking-[0.28em] text-gold-dark dark:text-gold sm:mb-14 sm:text-xs">
+        ◆ &nbsp;Rotaract UCSC · Create Lasting Impact
+      </p>
+
+      <p
+        ref={textRef}
+        className="font-cormorant text-3xl font-semibold uppercase leading-[1.12] tracking-[0.04em] text-ink dark:text-[#ECECE8] sm:text-5xl md:text-6xl lg:text-[4.25rem]"
+      >
+        {/* First-line indent matching editorial statement silhouette */}
+        <span aria-hidden="true" className="inline-block w-0 sm:w-[14%] md:w-[22%]" />
+        {/* Inline gold dual-arc emblem */}
+        <span
+          ref={emblemRef}
+          aria-hidden="true"
+          style={{ opacity: 0.3, transform: 'translateY(0.06em) scale(0.9)' }}
+          className="mr-3 inline-flex h-[0.72em] w-[0.82em] items-center justify-center align-baseline text-gold will-change-[transform,opacity]"
+        >
+          <svg viewBox="0 0 40 32" fill="currentColor" className="h-full w-full">
+            <path d="M2 2C11.5 2 18.5 8.5 18.5 16C18.5 23.5 11.5 30 2 30V2Z" />
+            <path d="M38 2C28.5 2 21.5 8.5 21.5 16C21.5 23.5 28.5 30 38 30V2Z" />
+          </svg>
+        </span>
+        {STATEMENT_WORDS.map((word, wordIdx) => (
+          <span key={wordIdx}>
+            <span className="inline-block whitespace-nowrap">
+              {Array.from(word).map((char, charInWordIdx) => {
+                const refIdx = globalCharIdx++;
+                return (
+                  <span
+                    key={charInWordIdx}
+                    ref={(el) => {
+                      charRefs.current[refIdx] = el;
+                    }}
+                    style={{ opacity: 0.16 }}
+                    className="inline-block will-change-[opacity]"
+                  >
+                    {char}
+                  </span>
+                );
+              })}
+            </span>
+            {wordIdx < STATEMENT_WORDS.length - 1 ? ' ' : ''}
+          </span>
+        ))}
+      </p>
+    </section>
+  );
+}
+
 export function ProjectsPage() {
-  const [filters, setFilters] = useState<ProjectFilters>(initialFilters);
   const initialCached = isSupabaseConfigured ? getCachedSupabaseProjects() : getProjects();
   const [catalog, setCatalog] = useState<ProjectCatalogItem[]>(() => initialCached ?? []);
   const [isLoading, setIsLoading] = useState<boolean>(
@@ -57,15 +265,10 @@ export function ProjectsPage() {
     };
   }, []);
 
-  const projects = useMemo(() => {
-    const query = filters.query.toLowerCase().trim();
-    const filtered = catalog.filter((project) => (!query || `${project.title} ${project.description} ${project.avenue} ${project.category}`.toLowerCase().includes(query)) && (filters.year === 'All years' || project.year === filters.year) && (filters.avenue === 'All avenues' || project.avenue === filters.avenue) && (filters.category === 'All categories' || project.category === filters.category) && (filters.status === 'All status' || project.status === filters.status) && (!filters.collaboration || Boolean(project.collaboration)));
-    return [...filtered].sort((a, b) => {
-      if (filters.sort === 'Most Popular' || filters.sort === 'Most Viewed') return b.likes - a.likes;
-      if (filters.sort === 'Oldest') return a.year.localeCompare(b.year);
-      return b.year.localeCompare(a.year);
-    });
-  }, [filters, catalog]);
+  const projects = useMemo(
+    () => [...catalog].sort((a, b) => b.year.localeCompare(a.year)),
+    [catalog]
+  );
 
   return (
     <EditorialPageHero
@@ -82,20 +285,32 @@ export function ProjectsPage() {
         { value: '40', label: 'Total Projects' },
         { value: '34', label: 'Ongoing' },
         { value: '10', label: 'Collaborations' },
-        { value: '450+', label: 'Volunteer Hours' }
+        { value: '450+', label: 'Volunteer Hours' },
       ]}
       eyebrow="Mandate & Impact"
       leadParagraph="Across every avenue of service, our members design and deliver initiatives that create tangible, lasting value for undergraduates, local communities, and international partners."
-      secondaryParagraph="Explore our complete archive by avenue, year, category, or status to see the stories, milestones, and teams behind each initiative."
+      secondaryParagraph="Explore our complete archive to see the stories, milestones, and teams behind each initiative."
       actions={[
         { label: 'Explore Projects', href: '#projects-catalog', variant: 'primary' },
-        { label: 'Explore Avenues', to: '/avenues/club-service', variant: 'secondary' }
+        { label: 'Explore Avenues', to: '/avenues/club-service', variant: 'secondary' },
       ]}
       contentClassName="bg-cream pb-24 pt-14 text-ink dark:bg-ink dark:text-white"
     >
-      <ProjectFilterPanel filters={filters} onChange={setFilters} resultCount={projects.length} />
-      <section className="mx-auto max-w-6xl px-6 pt-20">
-        <Reveal className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end"><div><p className="font-grotesk text-sm font-bold uppercase tracking-[0.18em] text-navy-500 dark:text-gold">Selected stories</p><h2 className="mt-3 font-display text-4xl font-bold tracking-tight md:text-5xl">Explore the work.</h2></div><p className="max-w-sm text-sm leading-6 text-ink/55 dark:text-white/55">Open a project to see the people, milestones and details behind the impact.</p></Reveal>
+      <section id="projects-catalog" className="mx-auto max-w-6xl scroll-mt-24 px-6 pt-6">
+        <Reveal className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div>
+            <p className="font-grotesk text-sm font-bold uppercase tracking-[0.18em] text-navy-500 dark:text-gold">
+              Selected stories
+            </p>
+            <h2 className="mt-3 font-display text-4xl font-bold tracking-tight md:text-5xl">
+              Explore the work.
+            </h2>
+          </div>
+          <p className="max-w-sm text-sm leading-6 text-ink/55 dark:text-white/55">
+            Open a project to see the people, milestones and details behind the impact.
+          </p>
+        </Reveal>
+
         {isLoading ? (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((skeleton) => (
@@ -112,8 +327,20 @@ export function ProjectsPage() {
               </div>
             ))}
           </div>
-        ) : projects.length > 0 ? <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{projects.map((project, index) => <Reveal key={project.id} delay={index * 0.06}><ProjectDiscoveryCard project={project} /></Reveal>)}</div> : <div className="rounded-5xl border border-dashed border-navy-500/25 bg-white/60 px-8 py-20 text-center dark:bg-white/5"><p className="font-display text-2xl font-bold">No project stories match those filters.</p><button type="button" onClick={() => setFilters(initialFilters)} className="mt-5 text-sm font-bold text-navy-500 dark:text-gold">Clear filters</button></div>}
+        ) : projects.length > 0 ? (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {projects.map((project, index) => (
+              <ProjectDiscoveryCard key={project.id} project={project} index={index} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-5xl border border-dashed border-navy-500/25 bg-white/60 px-8 py-20 text-center dark:bg-white/5">
+            <p className="font-display text-2xl font-bold">No project stories available yet.</p>
+          </div>
+        )}
       </section>
-    </EditorialPageHero>);
 
+      <ProjectStatementSection />
+    </EditorialPageHero>
+  );
 }

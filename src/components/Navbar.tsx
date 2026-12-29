@@ -77,15 +77,13 @@ export function Navbar() {
                       type="button"
                       onClick={() => setAvenuesOpen((open) => !open)}
                       aria-expanded={avenuesOpen}
-                      className={`inline-flex items-center gap-1.5 font-cormorant text-base uppercase tracking-[0.2em] transition-colors duration-200 hover:text-[#C5A047] ${
-                        isAvenuesActive || avenuesOpen ? 'text-[#C5A047]' : 'text-white/90'
-                      }`}
+                      className={`inline-flex items-center gap-1.5 font-cormorant text-base uppercase tracking-[0.2em] transition-colors duration-200 hover:text-[#C5A047] ${isAvenuesActive || avenuesOpen ? 'text-[#C5A047]' : 'text-white/90'
+                        }`}
                     >
                       <span>{link.label}</span>
                       <ChevronDown
-                        className={`h-4 w-4 transition-transform duration-200 ${
-                          avenuesOpen ? 'rotate-180 text-[#C5A047]' : ''
-                        }`}
+                        className={`h-4 w-4 transition-transform duration-200 ${avenuesOpen ? 'rotate-180 text-[#C5A047]' : ''
+                          }`}
                       />
                     </button>
 
@@ -110,11 +108,10 @@ export function Navbar() {
                                   key={avenue.slug}
                                   to={`/avenues/${avenue.slug}`}
                                   onClick={() => setAvenuesOpen(false)}
-                                  className={`group flex items-center rounded-lg px-3 py-1.5 font-cormorant text-sm tracking-wider uppercase transition-colors ${
-                                    isCurrentAvenue
-                                      ? 'bg-white/15 text-[#C5A047]'
-                                      : 'text-white/85 hover:bg-white/10 hover:text-[#C5A047]'
-                                  }`}
+                                  className={`group flex items-center rounded-lg px-3 py-1.5 font-cormorant text-sm tracking-wider uppercase transition-colors ${isCurrentAvenue
+                                    ? 'bg-white/15 text-[#C5A047]'
+                                    : 'text-white/85 hover:bg-white/10 hover:text-[#C5A047]'
+                                    }`}
                                 >
                                   <span className="truncate">{avenue.title}</span>
                                 </Link>
@@ -137,9 +134,8 @@ export function Navbar() {
                 <li key={link.href}>
                   <Link
                     to={link.href}
-                    className={`transition-colors duration-200 hover:text-[#C5A047] ${
-                      isActive ? 'text-[#C5A047]' : 'text-white/90'
-                    }`}
+                    className={`transition-colors duration-200 hover:text-[#C5A047] ${isActive ? 'text-[#C5A047]' : 'text-white/90'
+                      }`}
                   >
                     {link.label}
                   </Link>
