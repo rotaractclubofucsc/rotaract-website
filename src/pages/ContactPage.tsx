@@ -186,21 +186,21 @@ function LetsTalkZoomSection() {
 
   if (reducedMotion) {
     return (
-      <section className="relative z-20 flex min-h-[75vh] w-full flex-col items-center justify-center bg-[#060606] px-6 py-24 text-center text-white">
-        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.34em] text-[#C5A047]">
+      <section className="relative z-20 flex min-h-[75vh] w-full flex-col items-center justify-center bg-[#ebe5d8] px-6 py-24 text-center text-[#14110E]">
+        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.34em] text-[#8C6D23]">
           ◆ &nbsp;Rotaract Club of UCSC
         </p>
         <h2 className="mt-5 font-cormorant text-6xl font-light uppercase leading-[0.94] tracking-[0.08em] sm:text-8xl md:text-[7.5rem]">
-          <span className="text-[#F4F2EC]">Let’s </span>
-          <span className="font-normal text-[#C5A047]">Talk</span>
+          <span className="text-[#14110E]">Let’s </span>
+          <span className="font-normal text-[#A88228]">Talk</span>
         </h2>
         <div
           aria-hidden="true"
-          className="mt-8 h-px w-40 bg-gradient-to-r from-transparent via-[#C5A047] to-transparent"
+          className="mt-8 h-px w-40 bg-gradient-to-r from-transparent via-[#A88228] to-transparent"
         />
         <a
           href={`mailto:${CLUB_EMAIL}`}
-          className="group mt-8 inline-flex items-center gap-2 rounded-full border border-[#C5A047]/55 bg-[#C5A047]/10 px-6 py-3 font-mono text-xs uppercase tracking-[0.18em] text-[#E4CC7F] transition-all duration-300 hover:bg-[#C5A047] hover:text-black"
+          className="group mt-8 inline-flex items-center gap-2 rounded-full border border-[#14110E]/20 bg-[#14110E] px-6 py-3 font-mono text-xs uppercase tracking-[0.18em] text-[#FBF8F3] transition-all duration-300 hover:border-[#A88228] hover:bg-[#A88228] hover:text-black"
         >
           <span>{CLUB_EMAIL}</span>
           <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -212,7 +212,7 @@ function LetsTalkZoomSection() {
   return (
     <section
       ref={sectionRef}
-      className="relative z-20 h-[195vh] overflow-x-clip bg-[#060606] text-white"
+      className="relative z-20 h-[195vh] overflow-x-clip bg-[#ebe5d8] text-[#14110E]"
     >
       <div
         ref={stageRef}
@@ -223,13 +223,13 @@ function LetsTalkZoomSection() {
           ref={auraRef}
           aria-hidden="true"
           style={{ willChange: 'transform, opacity' }}
-          className="pointer-events-none absolute h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(197,160,71,0.18)_0%,rgba(6,6,6,0)_70%)] sm:h-[680px] sm:w-[680px]"
+          className="pointer-events-none absolute h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(197,160,71,0.22)_0%,rgba(235,229,216,0)_70%)] sm:h-[680px] sm:w-[680px]"
         />
 
         <p
           ref={eyebrowRef}
           style={{ opacity: 0, willChange: 'transform, opacity' }}
-          className="relative z-10 mb-5 font-mono text-[11px] font-bold uppercase tracking-[0.34em] text-[#C5A047]"
+          className="relative z-10 mb-5 font-mono text-[11px] font-bold uppercase tracking-[0.34em] text-[#8C6D23]"
         >
           ◆ &nbsp;Rotaract Club of UCSC
         </p>
@@ -239,8 +239,8 @@ function LetsTalkZoomSection() {
           style={{ willChange: 'transform, opacity', transformOrigin: 'center center' }}
           className="relative z-10 select-none font-cormorant text-6xl font-light uppercase leading-[0.94] tracking-[0.08em] sm:text-8xl md:text-[7.5rem] lg:text-[9.5rem] xl:text-[11rem]"
         >
-          <span className="text-[#F4F2EC]">Let’s </span>
-          <span className="font-normal text-[#C5A047] drop-shadow-[0_0_50px_rgba(197,160,71,0.28)]">
+          <span className="text-[#14110E]">Let’s </span>
+          <span className="font-normal text-[#A88228] drop-shadow-[0_10px_28px_rgba(168,130,40,0.18)]">
             Talk
           </span>
         </h2>
@@ -249,7 +249,7 @@ function LetsTalkZoomSection() {
           ref={lineRef}
           aria-hidden="true"
           style={{ transform: 'scaleX(0)', opacity: 0, transformOrigin: 'center center' }}
-          className="relative z-10 mt-8 h-px w-44 bg-gradient-to-r from-transparent via-[#C5A047] to-transparent sm:w-64"
+          className="relative z-10 mt-8 h-px w-44 bg-gradient-to-r from-transparent via-[#A88228] to-transparent sm:w-64"
         />
 
         <div
@@ -259,7 +259,7 @@ function LetsTalkZoomSection() {
         >
           <a
             href={`mailto:${CLUB_EMAIL}`}
-            className="group inline-flex items-center gap-2 rounded-full border border-[#C5A047]/55 bg-[#C5A047]/10 px-6 py-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#E4CC7F] backdrop-blur-sm transition-all duration-300 hover:bg-[#C5A047] hover:text-black sm:text-xs"
+            className="group inline-flex items-center gap-2 rounded-full border border-[#14110E]/20 bg-[#14110E] px-6 py-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#FBF8F3] transition-all duration-300 hover:border-[#A88228] hover:bg-[#A88228] hover:text-black sm:text-xs"
           >
             <span>{CLUB_EMAIL}</span>
             <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -347,12 +347,7 @@ export function ContactPage() {
       </section>
 
       {/* ── SECTION 2: DARK AREA — START A CONVERSATION + LOCATION, EMAIL, SOCIALS ── */}
-      <section className="relative z-20 flex min-h-screen w-full items-center px-6 py-28 sm:px-12 lg:py-36">
-        {/* Seamless fade into solid obsidian below */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#060606] to-transparent"
-        />
+      <section className="relative z-20 flex min-h-screen w-full items-center border-b border-[#C5A047]/25 px-6 py-28 sm:px-12 lg:py-36">
 
         <div className="relative mx-auto w-full max-w-7xl">
           <motion.div

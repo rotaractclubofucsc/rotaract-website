@@ -174,7 +174,7 @@ export function GalleryPage() {
         </div>
       </section>
 
-      <section className="bg-cream px-6 py-24 text-ink dark:bg-white/5 dark:text-white md:py-32">
+      <section className="bg-cream px-6 py-24 text-ink dark:bg-[#121114] dark:text-white md:py-32">
         <div className="mx-auto max-w-6xl">
           <Reveal className="mb-12 flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div>
