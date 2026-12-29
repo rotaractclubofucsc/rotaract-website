@@ -39,14 +39,14 @@ export function Sponsors() {
           {repeated.map((sponsor, i) => (
             <div
               key={i}
-              className="group relative flex h-28 w-60 sm:h-32 sm:w-64 flex-shrink-0 items-center justify-center overflow-hidden p-5 transition-transform duration-300 hover:-translate-y-1"
+              className="group relative flex h-32 w-auto flex-shrink-0 items-center justify-center px-8 sm:h-36 sm:px-12 transition-transform duration-300 hover:-translate-y-1"
               title={sponsor.name}
             >
               <img
                 src={sponsor.logo}
                 alt={sponsor.name}
                 loading="lazy"
-                className="max-h-20 sm:max-h-24 w-auto max-w-[95%] object-contain transition-transform duration-300 ease-out group-hover:scale-105"
+                className={`${sponsor.logoClass || 'h-14 sm:h-[72px]'} w-auto max-w-none object-contain transition-transform duration-300 ease-out group-hover:scale-105`}
               />
             </div>
           ))}

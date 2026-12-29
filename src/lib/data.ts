@@ -199,38 +199,45 @@ export interface Sponsor {
   name: string;
   detail: string;
   logo: string;
+  logoClass?: string;
 }
 
 export const SPONSORS: Sponsor[] = [
   {
     name: 'Rotaract Club of Matale',
     detail: 'Rotaract Partner Club',
-    logo: '/assets/collaborators/rotaract-matale.png'
+    logo: '/assets/collaborators/rotaract-matale.png',
+    logoClass: 'h-14 sm:h-[72px]'
   },
   {
     name: 'Rotaract Club of Kandy Metropolitan',
     detail: 'Rotaract Partner Club',
-    logo: '/assets/collaborators/rotaract-kandy-metropolitan.png'
+    logo: '/assets/collaborators/rotaract-kandy-metropolitan.png',
+    logoClass: 'h-14 sm:h-[72px]'
   },
   {
     name: 'Saheli Foundation',
     detail: 'Community Outreach Ally',
-    logo: '/assets/collaborators/saheli-foundation.png'
+    logo: '/assets/collaborators/saheli-foundation.png',
+    logoClass: 'h-20 sm:h-24'
   },
   {
     name: 'රේඛා',
     detail: 'Musical & Cultural Partner',
-    logo: '/assets/collaborators/rekha.png'
+    logo: '/assets/collaborators/rekha.png',
+    logoClass: 'h-24 sm:h-28'
   },
   {
     name: 'Rotaract Club of University of Moratuwa',
     detail: 'Rotaract Partner Club',
-    logo: '/assets/collaborators/rotaract-mora.png'
+    logo: '/assets/collaborators/rotaract-mora.png',
+    logoClass: 'h-14 sm:h-[72px]'
   },
   {
     name: 'Rotaract Club of Uva Wellassa University - Badulla',
     detail: 'Rotaract Partner Club',
-    logo: '/assets/collaborators/rotaract-uwu.png'
+    logo: '/assets/collaborators/rotaract-uwu.png',
+    logoClass: 'h-14 sm:h-[72px]'
   }];
 
 export const COLLABORATORS = SPONSORS;
