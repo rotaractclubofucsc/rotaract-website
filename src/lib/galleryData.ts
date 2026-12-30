@@ -126,27 +126,241 @@ export const SOCIAL_POSTS = [
   { platform: 'LinkedIn', handle: 'Rotaract UCSC', image: images.workshop, href: 'https://www.linkedin.com/', label: 'Building skills that turn shared ideas into real impact.' }
 ];
 
+export function extractYoutubeId(input: string): string {
+  const raw = input.trim();
+  if (!raw) return '';
+  const match = raw.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+  );
+  if (match) return match[1];
+  return raw;
+}
+
+export async function fetchGalleryAlbumsFromSupabase(): Promise<GalleryAlbum[] | null> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return null;
+  const { data, error } = await supabase
+    .from('gallery_albums')
+    .select('*')
+    .order('order_index', { ascending: true });
+  if (error || !data || data.length === 0) return null;
+
+  const { normalizeOptimizedAssetPath } = await import('./optimizeImagePath');
+  const mapped: GalleryAlbum[] = data.map((row) => ({
+    id: String(row.id),
+    title: String(row.title || ''),
+    date: String(row.date || ''),
+    avenue: String(row.avenue || 'Club Service'),
+    photos: Number(row.photos_count || 0),
+    description: String(row.description || ''),
+    image: normalizeOptimizedAssetPath(String(row.image_url || '')),
+    visibility: row.visibility === 'private' ? 'private' : 'public',
+    linkedProjectId: row.linked_project_id ? String(row.linked_project_id) : undefined
+  }));
+  setLocalGalleryAlbums(mapped);
+  return mapped;
+}
+
+export function setLocalGalleryAlbums(list: GalleryAlbum[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem('rotaract_admin_gallery_albums', JSON.stringify(list));
+    window.dispatchEvent(new Event('rotaract_gallery_updated'));
+  } catch {
+    // ignore
+  }
+}
+
+export async function upsertGalleryAlbumToSupabase(
+  album: GalleryAlbum,
+  orderIndex = 0
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+  const { error } = await supabase.from('gallery_albums').upsert({
+    id: album.id,
+    title: album.title,
+    date: album.date,
+    avenue: album.avenue,
+    photos_count: album.photos || 0,
+    description: album.description,
+    image_url: album.image,
+    visibility: album.visibility || 'public',
+    linked_project_id: album.linkedProjectId || null,
+    order_index: orderIndex
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export async function deleteGalleryAlbumFromSupabase(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+  const { error } = await supabase.from('gallery_albums').delete().eq('id', id);
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export function setLocalGalleryPhotos(list: GalleryPhoto[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem('rotaract_admin_gallery', JSON.stringify(list));
+    window.dispatchEvent(new Event('rotaract_gallery_updated'));
+  } catch {
+    // ignore
+  }
+}
+
 export async function fetchGalleryPhotosFromSupabase(): Promise<GalleryPhoto[] | null> {
   const { fetchSupabaseRows } = await import('./supabase');
   const rows = await fetchSupabaseRows('gallery_photos');
   if (!rows.length) return null;
 
-  return rows.map((row) => ({
-    id: String(row.id),
-    image: String(row.image_url || ''),
-    event: String(row.event_name || row.album || 'Gallery Event'),
-    date: '',
-    year: String(row.year || ''),
-    avenue: String(row.avenue || ''),
-    album: String(row.album || 'Gallery'),
-    project: String(row.event_name || ''),
-    tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
-    caption: String(row.caption || ''),
-    photographer: 'Rotaract Media',
-    aspect: 'landscape' as GalleryAspect,
-    views: Number(row.views || 0),
-    photoCount: 1
+  const { normalizeOptimizedAssetPath } = await import('./optimizeImagePath');
+  const mapped = rows
+    .slice()
+    .sort((a, b) => Number(a.order_index || 0) - Number(b.order_index || 0))
+    .map((row) => ({
+      id: String(row.id),
+      image: normalizeOptimizedAssetPath(String(row.image_url || '')),
+      event: String(row.event_name || row.album || 'Gallery Event'),
+      date: String(row.date || ''),
+      year: String(row.year || ''),
+      avenue: String(row.avenue || ''),
+      album: String(row.album || 'Gallery'),
+      project: String(row.project || row.event_name || ''),
+      tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
+      caption: String(row.caption || ''),
+      photographer: String(row.photographer || 'Rotaract Media'),
+      aspect: (row.aspect === 'portrait' || row.aspect === 'square'
+        ? row.aspect
+        : 'landscape') as GalleryAspect,
+      views: Number(row.views || 0),
+      photoCount: 1
+    }));
+  setLocalGalleryPhotos(mapped);
+  return mapped;
+}
+
+export async function upsertGalleryPhotosToSupabase(
+  photos: GalleryPhoto[]
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured || !photos.length) return { ok: true };
+
+  const fullRows = photos.map((p, idx) => ({
+    id: p.id,
+    image_url: p.image,
+    event_name: p.event,
+    avenue: p.avenue,
+    album: p.album,
+    date: p.date || null,
+    year: p.year,
+    project: p.project || p.event,
+    caption: p.caption,
+    photographer: p.photographer || 'Rotaract Media',
+    aspect: p.aspect || 'landscape',
+    tags: p.tags || [],
+    views: p.views || 0,
+    order_index: idx
   }));
+
+  const { error } = await supabase.from('gallery_photos').upsert(fullRows);
+  if (!error) return { ok: true };
+
+  const legacyRows = photos.map((p) => ({
+    id: p.id,
+    image_url: p.image,
+    event_name: p.event,
+    avenue: p.avenue,
+    album: p.album,
+    year: p.year,
+    caption: p.caption,
+    tags: p.tags || [],
+    views: p.views || 0
+  }));
+  const { error: retryErr } = await supabase.from('gallery_photos').upsert(legacyRows);
+  return retryErr ? { ok: false, error: retryErr.message } : { ok: true };
+}
+
+export async function deleteGalleryPhotoFromSupabase(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+  const { error } = await supabase.from('gallery_photos').delete().eq('id', id);
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export function getGalleryVideos(): GalleryVideo[] {
+  if (typeof window === 'undefined') return GALLERY_VIDEOS;
+  try {
+    const saved = localStorage.getItem('rotaract_admin_gallery_videos');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // Fallback
+  }
+  return GALLERY_VIDEOS;
+}
+
+export function setLocalGalleryVideos(list: GalleryVideo[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem('rotaract_admin_gallery_videos', JSON.stringify(list));
+    window.dispatchEvent(new Event('rotaract_gallery_updated'));
+  } catch {
+    // ignore
+  }
+}
+
+export async function fetchGalleryVideosFromSupabase(): Promise<GalleryVideo[] | null> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return null;
+  const { data, error } = await supabase
+    .from('gallery_videos')
+    .select('*')
+    .order('order_index', { ascending: true });
+  if (error || !data || data.length === 0) return null;
+
+  const { normalizeOptimizedAssetPath } = await import('./optimizeImagePath');
+  const mapped: GalleryVideo[] = data.map((row) => ({
+    id: String(row.id),
+    title: String(row.title || ''),
+    duration: String(row.duration || '01:30'),
+    image: normalizeOptimizedAssetPath(String(row.image_url || '')),
+    youtubeId: String(row.youtube_id || '')
+  }));
+  setLocalGalleryVideos(mapped);
+  return mapped;
+}
+
+export async function upsertGalleryVideoToSupabase(
+  video: GalleryVideo,
+  orderIndex = 0
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+  const { error } = await supabase.from('gallery_videos').upsert({
+    id: video.id,
+    title: video.title,
+    duration: video.duration,
+    image_url: video.image,
+    youtube_id: extractYoutubeId(video.youtubeId),
+    order_index: orderIndex
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export async function deleteGalleryVideoFromSupabase(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+  const { error } = await supabase.from('gallery_videos').delete().eq('id', id);
+  return error ? { ok: false, error: error.message } : { ok: true };
 }
 
 export function getGalleryAlbums(includePrivate = false): GalleryAlbum[] {

@@ -9,12 +9,35 @@
 
 
 
-import React from 'react';
-import { SPONSORS } from '../../lib/data';
+import { useEffect, useState } from 'react';
+import {
+  fetchCollaboratorsFromSupabase,
+  getCollaborators,
+  logoSizeToClass,
+  type CollaboratorItem
+} from '../../lib/siteContentData';
 import { Reveal } from '../ui/Reveal';
 
 export function Sponsors() {
-  const list = [...SPONSORS, ...SPONSORS];
+  const [items, setItems] = useState<CollaboratorItem[]>(() => getCollaborators());
+
+  useEffect(() => {
+    let active = true;
+    const sync = () => setItems(getCollaborators());
+    sync();
+    void fetchCollaboratorsFromSupabase().then((rows) => {
+      if (active && rows) setItems(rows);
+    });
+    window.addEventListener('storage', sync);
+    window.addEventListener('rotaract_collaborators_updated', sync);
+    return () => {
+      active = false;
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('rotaract_collaborators_updated', sync);
+    };
+  }, []);
+
+  const list = [...items, ...items];
   const repeated = [...list, ...list];
 
   return (
@@ -46,7 +69,7 @@ export function Sponsors() {
                 src={sponsor.logo}
                 alt={sponsor.name}
                 loading="lazy"
-                className={`${sponsor.logoClass || 'h-14 sm:h-[72px]'} w-auto max-w-none object-contain transition-transform duration-300 ease-out group-hover:scale-105`}
+                className={`${logoSizeToClass(sponsor.logoSize)} w-auto max-w-none object-contain transition-transform duration-300 ease-out group-hover:scale-105`}
               />
             </div>
           ))}

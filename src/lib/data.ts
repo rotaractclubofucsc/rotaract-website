@@ -262,7 +262,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       'From shy first-year to project lead — a reflection on the moments that changed everything.',
     author: 'Amara Fernando',
-    image: "/7bd60e2b-0f1c-4507-9b7b-43763cc9d0f6.jpg"
+    image: "/assets/projects/achieve-beyond.jpg"
   },
   {
     id: 'b2',
@@ -272,7 +272,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       'A new generation is rewriting what impact looks like. Here’s what we learned this year.',
     author: 'Dinuka Perera',
-    image: "/d9bd489e-919e-405e-9ba0-68bc147e9344.jpg"
+    image: "/assets/projects/manudam-viyamana.jpg"
   },
   {
     id: 'b3',
@@ -282,7 +282,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       'Behind the scenes of a campaign that brought together a whole campus for one cause.',
     author: 'Sanduni Silva',
-    image: "/9ea0281f-b406-40be-843a-2f5feee2eadb.jpg"
+    image: "/assets/gallery/IMG_8444.webp"
   }];
 
 

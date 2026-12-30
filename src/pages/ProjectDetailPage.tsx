@@ -15,7 +15,12 @@ import {
   type ProjectCatalogItem,
 } from '../lib/impactData';
 import { isSupabaseConfigured } from '../lib/supabase';
-import { getGalleryAlbums, getGalleryPhotos } from '../lib/galleryData';
+import {
+  fetchGalleryAlbumsFromSupabase,
+  fetchGalleryPhotosFromSupabase,
+  getGalleryAlbums,
+  getGalleryPhotos
+} from '../lib/galleryData';
 import { Reveal } from '../components/ui/Reveal';
 
 export function ProjectDetailPage() {
@@ -60,6 +65,12 @@ export function ProjectDetailPage() {
       setAlbums(getGalleryAlbums());
       setPhotos(getGalleryPhotos());
     };
+    void fetchGalleryAlbumsFromSupabase().then((rows) => {
+      if (active && rows) setAlbums(rows.filter((a) => a.visibility !== 'private'));
+    });
+    void fetchGalleryPhotosFromSupabase().then((rows) => {
+      if (active && rows) setPhotos(rows);
+    });
     window.addEventListener('storage', syncProjects);
     window.addEventListener('rotaract_projects_updated', syncProjects);
     window.addEventListener('rotaract_gallery_updated', syncGallery);

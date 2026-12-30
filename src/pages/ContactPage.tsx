@@ -11,37 +11,20 @@ import {
   Youtube
 } from 'lucide-react';
 
-const CONTACT_HERO_IMAGE = '/10727d3a-30fb-43e1-8b11-25608a02c3e1.jpg';
-const CLUB_EMAIL = 'rotaractclubofucsc@gmail.com';
-const MAPS_URL =
-  'https://www.google.com/maps/search/?api=1&query=University+of+Colombo+School+of+Computing';
+import {
+  fetchSiteSettingsFromSupabase,
+  getSiteSettings,
+  type SiteSettings
+} from '../lib/siteContentData';
 
-const SOCIALS = [
-  {
-    name: 'Instagram',
-    handle: '@rac_ucsc',
-    href: 'https://www.instagram.com/rac_ucsc/',
-    Icon: Instagram
-  },
-  {
-    name: 'Facebook',
-    handle: 'Rotaract UCSC',
-    href: 'https://www.facebook.com/RotaractUCSC/',
-    Icon: Facebook
-  },
-  {
-    name: 'LinkedIn',
-    handle: 'Rotaract UCSC',
-    href: 'https://lk.linkedin.com/company/rotaractucsc',
-    Icon: Linkedin
-  },
-  {
-    name: 'YouTube',
-    handle: 'Rotaract UCSC',
-    href: 'https://www.youtube.com/',
-    Icon: Youtube
-  }
-];
+const CONTACT_HERO_IMAGE = '/assets/heroes/contact_hero.webp';
+
+const SOCIAL_ICON_MAP = {
+  instagram: Instagram,
+  facebook: Facebook,
+  linkedin: Linkedin,
+  youtube: Youtube
+} as const;
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -49,7 +32,7 @@ function clamp(v: number, min: number, max: number) {
   return Math.max(min, Math.min(max, v));
 }
 
-function LetsTalkZoomSection() {
+function LetsTalkZoomSection({ clubEmail }: { clubEmail: string }) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const auraRef = useRef<HTMLDivElement | null>(null);
@@ -199,10 +182,10 @@ function LetsTalkZoomSection() {
           className="mt-8 h-px w-40 bg-gradient-to-r from-transparent via-[#A88228] to-transparent"
         />
         <a
-          href={`mailto:${CLUB_EMAIL}`}
+          href={`mailto:${clubEmail}`}
           className="group mt-8 inline-flex items-center gap-2 rounded-full border border-[#14110E]/20 bg-[#14110E] px-6 py-3 font-mono text-xs uppercase tracking-[0.18em] text-[#FBF8F3] transition-all duration-300 hover:border-[#A88228] hover:bg-[#A88228] hover:text-black"
         >
-          <span>{CLUB_EMAIL}</span>
+          <span>{clubEmail}</span>
           <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </a>
       </section>
@@ -258,10 +241,10 @@ function LetsTalkZoomSection() {
           className="relative z-10 mt-8"
         >
           <a
-            href={`mailto:${CLUB_EMAIL}`}
+            href={`mailto:${clubEmail}`}
             className="group inline-flex items-center gap-2 rounded-full border border-[#14110E]/20 bg-[#14110E] px-6 py-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#FBF8F3] transition-all duration-300 hover:border-[#A88228] hover:bg-[#A88228] hover:text-black sm:text-xs"
           >
-            <span>{CLUB_EMAIL}</span>
+            <span>{clubEmail}</span>
             <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>
         </div>
@@ -271,7 +254,24 @@ function LetsTalkZoomSection() {
 }
 
 export function ContactPage() {
+  const [settings, setSettings] = useState<SiteSettings>(() => getSiteSettings());
   const backdropRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const sync = () => setSettings(getSiteSettings());
+    sync();
+    void fetchSiteSettingsFromSupabase().then((next) => {
+      if (active && next) setSettings(next);
+    });
+    window.addEventListener('storage', sync);
+    window.addEventListener('rotaract_site_settings_updated', sync);
+    return () => {
+      active = false;
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('rotaract_site_settings_updated', sync);
+    };
+  }, []);
   const { scrollY } = useScroll();
   const blurAmount = useTransform(scrollY, [0, 550], [0, 10]);
   const brightnessAmount = useTransform(scrollY, [0, 550], [92, 34]);
@@ -397,11 +397,11 @@ export function ContactPage() {
                   University of Colombo School of Computing
                 </h3>
                 <p className="mt-3 text-sm leading-6 text-white/65">
-                  35 Reid Avenue, Colombo 00700, Sri Lanka
+                  {settings.clubAddress}
                 </p>
               </div>
               <a
-                href={MAPS_URL}
+                href={settings.mapsUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-8 inline-flex w-fit items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C5A047] transition-colors hover:text-[#E4CC7F]"
@@ -432,14 +432,14 @@ export function ContactPage() {
                   Direct Inbox
                 </h3>
                 <a
-                  href={`mailto:${CLUB_EMAIL}`}
+                  href={`mailto:${settings.clubEmail}`}
                   className="mt-3 block break-all text-sm leading-6 text-white/75 transition-colors hover:text-[#E4CC7F]"
                 >
-                  {CLUB_EMAIL}
+                  {settings.clubEmail}
                 </a>
               </div>
               <a
-                href={`mailto:${CLUB_EMAIL}`}
+                href={`mailto:${settings.clubEmail}`}
                 className="mt-8 inline-flex w-fit items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C5A047] transition-colors hover:text-[#E4CC7F]"
               >
                 <span>Write to us</span>
@@ -468,9 +468,11 @@ export function ContactPage() {
                   Connect With Us
                 </h3>
                 <div className="mt-4 grid grid-cols-2 gap-2.5">
-                  {SOCIALS.map(({ name, handle, href, Icon }) => (
+                  {settings.socials.map(({ id, name, handle, href }) => {
+                    const Icon = SOCIAL_ICON_MAP[id] || Share2;
+                    return (
                     <a
-                      key={name}
+                      key={id}
                       href={href}
                       target="_blank"
                       rel="noreferrer"
@@ -485,7 +487,8 @@ export function ContactPage() {
                       </div>
                       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-white/35 transition-all duration-300 group-hover/soc:translate-x-0.5 group-hover/soc:-translate-y-0.5 group-hover/soc:text-[#C5A047]" />
                     </a>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </motion.div>
@@ -494,7 +497,7 @@ export function ContactPage() {
       </section>
 
       {/* ── SECTION 3: SCROLL-DRIVEN "LET'S TALK" ZOOM-OUT FROM TOP ── */}
-      <LetsTalkZoomSection />
+      <LetsTalkZoomSection clubEmail={settings.clubEmail} />
     </main>
   );
 }

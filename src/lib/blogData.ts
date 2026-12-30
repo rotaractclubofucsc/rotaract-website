@@ -190,7 +190,7 @@ The future of service is vibrant, grounded, and intensely collaborative. When yo
     },
     date: 'Mar 12, 2026',
     year: '2026',
-    image: '/9ea0281f-b406-40be-843a-2f5feee2eadb.jpg',
+    image: '/assets/gallery/IMG_8444.webp',
     imageCaption: 'The National Blood Transfusion Service medical team working alongside student volunteers at UCSC.',
     popular: 1650,
     likes: 312,
@@ -279,7 +279,7 @@ To build a club where every member feels ownership from day one, we dismantled c
     },
     date: 'Nov 28, 2025',
     year: '2025',
-    image: '/assets/avenues/professional_development.webp',
+    image: '/assets/gallery/1000198160.jpg.webp',
     imageCaption: 'Interactive panel discussion during the Achieve Beyond industry mentorship forum.',
     popular: 840,
     likes: 160,
@@ -318,7 +318,7 @@ The next generation does not need a script. It needs rooms where questions are w
     },
     date: 'Oct 15, 2025',
     year: '2025',
-    image: '/assets/avenues/international_relations.webp',
+    image: '/assets/gallery/IMG_8232.webp',
     imageCaption: 'Virtual summit and twin-club collaboration with overseas Rotaract partners.',
     popular: 760,
     likes: 142,
@@ -529,4 +529,63 @@ export async function incrementArticleStat(
   }
 
   return stats;
+}
+
+export async function upsertArticleToSupabase(
+  savedArticle: Article
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+
+  const legacyPayload = {
+    id: savedArticle.id,
+    title: savedArticle.title,
+    subtitle: savedArticle.subtitle || null,
+    category: savedArticle.category,
+    tags: savedArticle.tags || [],
+    reading_time: savedArticle.readingTime || '5 min read',
+    excerpt: savedArticle.excerpt || '',
+    author_name: savedArticle.authorDetails?.name || savedArticle.author,
+    author_role: savedArticle.authorDetails?.role || '',
+    author_avatar: savedArticle.authorDetails?.avatar || '',
+    author_bio: savedArticle.authorDetails?.bio || null,
+    published_date: savedArticle.date,
+    year: savedArticle.year,
+    image_url: savedArticle.image,
+    image_caption: savedArticle.imageCaption || null,
+    popular_views: savedArticle.popular || 0,
+    likes: savedArticle.likes || 0,
+    sections: savedArticle.sections || [],
+    status: 'published'
+  };
+
+  const { error } = await supabase.from('articles').upsert({
+    ...legacyPayload,
+    body: savedArticle.body || savedArticle.content.join('\n\n'),
+    visibility: savedArticle.visibility || 'public',
+    saves: savedArticle.saves || 0
+  });
+  if (!error) return { ok: true };
+
+  const { error: retryErr } = await supabase.from('articles').upsert(legacyPayload);
+  return retryErr ? { ok: false, error: retryErr.message } : { ok: true };
+}
+
+export async function toggleArticleVisibilityInSupabase(
+  id: string,
+  visibility: 'public' | 'private'
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+  const { error } = await supabase.from('articles').update({ visibility }).eq('id', id);
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export async function deleteArticleFromSupabase(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+  const { error } = await supabase.from('articles').delete().eq('id', id);
+  return error ? { ok: false, error: error.message } : { ok: true };
 }

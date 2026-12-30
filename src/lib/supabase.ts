@@ -5,14 +5,111 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
-  supabaseAnonKey &&
-  supabaseUrl !== 'https://your-project.supabase.co'
+    supabaseAnonKey &&
+    supabaseUrl !== 'https://your-project.supabase.co'
 );
 
 // Initialize real Supabase client or a placeholder
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey)
   : createClient('https://placeholder.supabase.co', 'placeholder-anon-key');
+
+export const BACKEND_TABLES = [
+  'articles',
+  'projects',
+  'gallery_albums',
+  'gallery_photos',
+  'gallery_videos',
+  'leadership_members',
+  'events',
+  'testimonials',
+  'collaborators',
+  'avenue_overrides',
+  'site_settings',
+  'newsletter_subscribers',
+  'contact_messages'
+] as const;
+
+export type BackendTableName = (typeof BACKEND_TABLES)[number];
+
+export interface TableHealthStatus {
+  table: BackendTableName;
+  ok: boolean;
+  count: number;
+  error?: string;
+}
+
+export interface BackendHealth {
+  configured: boolean;
+  authenticated: boolean;
+  userEmail: string | null;
+  checkedAt: string;
+  tables: TableHealthStatus[];
+}
+
+export async function checkSupabaseHealth(): Promise<BackendHealth> {
+  const checkedAt = new Date().toLocaleTimeString();
+  if (!isSupabaseConfigured) {
+    return {
+      configured: false,
+      authenticated: false,
+      userEmail: null,
+      checkedAt,
+      tables: BACKEND_TABLES.map((table) => ({
+        table,
+        ok: false,
+        count: 0,
+        error: 'Supabase env vars not set'
+      }))
+    };
+  }
+
+  let authenticated = false;
+  let userEmail: string | null = null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    authenticated = Boolean(data.session);
+    userEmail = data.session?.user?.email || null;
+  } catch {
+    authenticated = false;
+  }
+
+  const tables: TableHealthStatus[] = await Promise.all(
+    BACKEND_TABLES.map(async (table) => {
+      try {
+        const { count, error } = await supabase
+          .from(table)
+          .select('*', { count: 'exact', head: true });
+        if (error) {
+          return { table, ok: false, count: 0, error: error.message };
+        }
+        return { table, ok: true, count: count ?? 0 };
+      } catch (err) {
+        return {
+          table,
+          ok: false,
+          count: 0,
+          error: err instanceof Error ? err.message : 'Query failed'
+        };
+      }
+    })
+  );
+
+  return { configured: true, authenticated, userEmail, checkedAt, tables };
+}
+
+export async function signOutAdmin(): Promise<void> {
+  if (isSupabaseConfigured) {
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // Proceed with local session cleanup
+    }
+  }
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem('rotaract_admin_session');
+  }
+}
 
 export async function fetchSupabaseRows(table: string): Promise<Record<string, unknown>[]> {
   if (!isSupabaseConfigured) return [];
@@ -94,12 +191,10 @@ export async function uploadImage(file: File, bucket: string = 'media'): Promise
   const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
   const filePath = `${bucket}/${fileName}`;
 
-  const { error: uploadError } = await supabase.storage
-    .from(bucket)
-    .upload(filePath, file, {
-      cacheControl: '3600',
-      upsert: false
-    });
+  const { error: uploadError } = await supabase.storage.from(bucket).upload(filePath, file, {
+    cacheControl: '3600',
+    upsert: false
+  });
 
   if (uploadError) {
     throw uploadError;

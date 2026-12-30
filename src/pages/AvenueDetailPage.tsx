@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,7 +9,21 @@ import {
 } from 'lucide-react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { AVENUE_DETAILS, AvenueDetail, PROJECT_CATALOG } from '../lib/impactData';
+import {
+  AvenueDetail,
+  fetchProjectsFromSupabase,
+  getProjects,
+  type ProjectCatalogItem,
+} from '../lib/impactData';
+import {
+  fetchLeadershipFromSupabase,
+  getLeadershipMembers,
+  type LeadershipMember,
+} from '../lib/leadershipData';
+import {
+  fetchAvenueOverridesFromSupabase,
+  getAvenueDetailsWithOverrides,
+} from '../lib/siteContentData';
 import { normalizeOptimizedAssetPath } from '../lib/optimizeImagePath';
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -20,6 +34,39 @@ export function AvenueDetailPage() {
   const heroZoneRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
 
+  const [avenueList, setAvenueList] = useState<AvenueDetail[]>(() =>
+    getAvenueDetailsWithOverrides()
+  );
+  const [projectsList, setProjectsList] = useState<ProjectCatalogItem[]>(() => getProjects());
+  const [leadersList, setLeadersList] = useState<LeadershipMember[]>(() => getLeadershipMembers());
+
+  useEffect(() => {
+    let active = true;
+    const syncAvenues = () => setAvenueList(getAvenueDetailsWithOverrides());
+    const syncProjects = () => setProjectsList(getProjects());
+    const syncLeaders = () => setLeadersList(getLeadershipMembers());
+
+    void fetchAvenueOverridesFromSupabase().then((ov) => {
+      if (active && ov) setAvenueList(getAvenueDetailsWithOverrides());
+    });
+    void fetchProjectsFromSupabase().then((rows) => {
+      if (active && rows) setProjectsList(rows.filter((p) => p.visibility !== 'private'));
+    });
+    void fetchLeadershipFromSupabase().then((rows) => {
+      if (active && rows) setLeadersList(rows);
+    });
+
+    window.addEventListener('rotaract_avenues_updated', syncAvenues);
+    window.addEventListener('rotaract_projects_updated', syncProjects);
+    window.addEventListener('rotaract_leadership_updated', syncLeaders);
+    return () => {
+      active = false;
+      window.removeEventListener('rotaract_avenues_updated', syncAvenues);
+      window.removeEventListener('rotaract_projects_updated', syncProjects);
+      window.removeEventListener('rotaract_leadership_updated', syncLeaders);
+    };
+  }, []);
+
   // Normalize slug to match AVENUE_DETAILS (support international-service as alias for international-relations)
   const normalizedSlug = useMemo(() => {
     if (!slug) return 'club-service';
@@ -27,8 +74,8 @@ export function AvenueDetailPage() {
     return slug;
   }, [slug]);
 
-  const avenueIndex = AVENUE_DETAILS.findIndex((item) => item.slug === normalizedSlug);
-  const avenue: AvenueDetail | undefined = AVENUE_DETAILS[avenueIndex];
+  const avenueIndex = avenueList.findIndex((item) => item.slug === normalizedSlug);
+  const avenue: AvenueDetail | undefined = avenueList[avenueIndex];
 
   // Scroll tracking for progressive blur and darkening (capped blur for smoother scrolling)
   const { scrollY } = useScroll();
@@ -70,15 +117,42 @@ export function AvenueDetailPage() {
 
   // Next and previous avenues for directory switcher
   const prevAvenue =
-    AVENUE_DETAILS[(avenueIndex - 1 + AVENUE_DETAILS.length) % AVENUE_DETAILS.length];
-  const nextAvenue = AVENUE_DETAILS[(avenueIndex + 1) % AVENUE_DETAILS.length];
+    avenueList[(avenueIndex - 1 + avenueList.length) % avenueList.length];
+  const nextAvenue = avenueList[(avenueIndex + 1) % avenueList.length];
 
-  // Matching projects from project catalog
-  const matchingProjects = PROJECT_CATALOG.filter(
+  // Matching projects from live project catalog
+  const matchingProjects = projectsList.filter(
     (p) =>
       p.avenue.toLowerCase().includes(avenue.title.toLowerCase()) ||
       avenue.title.toLowerCase().includes(p.avenue.toLowerCase())
   );
+
+  // Live directors synced from Leadership (fallback to static directorList)
+  const liveDirectors = leadersList
+    .filter((m) => {
+      if (m.committee !== 'directors' || !m.avenue) return false;
+      const ma = m.avenue.toLowerCase();
+      const at = avenue.title.toLowerCase();
+      return (
+        ma.includes(at) ||
+        at.includes(ma) ||
+        (avenue.slug === 'international-relations' && ma.includes('international')) ||
+        (avenue.slug === 'sports-recreation' && ma.includes('sports')) ||
+        (avenue.slug === 'finance' && ma.includes('finance'))
+      );
+    })
+    .map((m) => ({
+      name: m.name,
+      role: m.role,
+      bio: m.quote || m.bio,
+      image: m.image,
+      email: m.email
+    }));
+
+  const displayedDirectors =
+    liveDirectors.length > 0
+      ? liveDirectors
+      : (avenue.directorList || []).map((d) => ({ ...d, email: undefined as string | undefined }));
 
   const [firstWord, ...restWords] = avenue.title.split(' ');
   const secondLine = restWords.join(' ');
@@ -340,8 +414,8 @@ export function AvenueDetailPage() {
             </motion.div>
 
             <div className="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-              {avenue.directorList && avenue.directorList.length > 0
-                ? avenue.directorList.map((director, idx) => (
+              {displayedDirectors.length > 0
+                ? displayedDirectors.map((director, idx) => (
                     <div key={director.name} className="group text-center">
                       <div className="relative mx-auto flex aspect-[4/5] max-w-[200px] items-end justify-center overflow-hidden">
                         <motion.div
@@ -393,7 +467,7 @@ export function AvenueDetailPage() {
                             {director.bio}
                           </p>
                           <a
-                            href={`mailto:rotaractclubofucsc@gmail.com?subject=Inquiry for ${encodeURIComponent(director.name)} - ${encodeURIComponent(avenue.title)}`}
+                            href={`mailto:${director.email || 'rotaractclubofucsc@gmail.com'}?subject=Inquiry for ${encodeURIComponent(director.name)} - ${encodeURIComponent(avenue.title)}`}
                             className="mt-5 inline-flex items-center gap-2 rounded-full border border-black/10 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#0A0606]/65 transition-colors hover:border-[#C5A047] hover:bg-[#C5A047] hover:text-black"
                           >
                             <Mail className="h-3.5 w-3.5" />
@@ -538,7 +612,7 @@ export function AvenueDetailPage() {
 
             {/* Grid of All 8 Avenues */}
             <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {AVENUE_DETAILS.map((item, idx) => {
+              {avenueList.map((item, idx) => {
                 const ItemIcon = item.icon;
                 const isCurrent = item.slug === avenue.slug;
                 return (

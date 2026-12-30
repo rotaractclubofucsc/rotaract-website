@@ -1,23 +1,48 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PROJECTS } from '../../lib/data';
-
-const projectRoutes: Record<string, string> = {
-  p1: 'achieve-beyond',
-  p2: 'manudam-viyamana',
-  p3: 'framelab',
-};
+import {
+  fetchProjectsFromSupabase,
+  getProjects,
+  type ProjectCatalogItem
+} from '../../lib/impactData';
 
 const smoothRange = (edge0: number, edge1: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
 };
 
+function selectFeaturedProjects(all: ProjectCatalogItem[]) {
+  const pub = all.filter((p) => p.visibility !== 'private');
+  const sorted = [...pub].sort((a, b) => {
+    const fDiff = Number(Boolean(b.featured)) - Number(Boolean(a.featured));
+    if (fDiff !== 0) return fDiff;
+    return (a.orderIndex ?? 999) - (b.orderIndex ?? 999);
+  });
+  return sorted.slice(0, 3);
+}
+
 export function Projects() {
   const navigate = useNavigate();
+  const [projects, setProjects] = useState(() => selectFeaturedProjects(getProjects()));
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    const sync = () => setProjects(selectFeaturedProjects(getProjects()));
+    sync();
+    void fetchProjectsFromSupabase().then((rows) => {
+      if (active && rows) setProjects(selectFeaturedProjects(rows));
+    });
+    window.addEventListener('storage', sync);
+    window.addEventListener('rotaract_projects_updated', sync);
+    return () => {
+      active = false;
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('rotaract_projects_updated', sync);
+    };
+  }, []);
 
   const chaptersRef = useRef<HTMLDivElement>(null);
   const chapterRefs = useRef<(HTMLElement | null)[]>([]);
@@ -44,7 +69,8 @@ export function Projects() {
     const chaptersEl = chaptersRef.current;
     if (!chaptersEl) return;
 
-    const count = PROJECTS.length;
+    const count = projects.length;
+    if (!count) return;
     const chapterGeometry: Array<{ top: number; height: number }> = Array.from(
       { length: count },
       () => ({ top: 0, height: 420 })
@@ -241,7 +267,7 @@ export function Projects() {
       window.removeEventListener('resize', handleResize);
       motionQuery.removeEventListener?.('change', handleMotionChange);
     };
-  }, []);
+  }, [projects.length]);
 
   return (
     <section
@@ -260,7 +286,7 @@ export function Projects() {
         <div className="sticky top-0 z-20 order-1 flex flex-col items-center justify-center bg-gradient-to-b from-black via-black/95 to-transparent px-6 pt-20 pb-5 lg:order-2 lg:h-[100dvh] lg:bg-none lg:px-10 lg:py-0 xl:px-14">
           <div className="mb-4 flex items-center gap-3 lg:mb-7">
             <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-gold/85 sm:text-[11px]">
-              0{activeIndex + 1} / 0{PROJECTS.length}
+              0{activeIndex + 1} / 0{projects.length}
             </span>
             <span className="h-px w-6 bg-gold/40" aria-hidden="true" />
             <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40 sm:text-[11px]">
@@ -269,7 +295,7 @@ export function Projects() {
           </div>
 
           <div className="relative h-[30vh] min-h-[205px] max-h-[260px] w-full max-w-[330px] sm:h-[34vh] sm:max-h-[300px] sm:max-w-[400px] lg:h-[56vh] lg:min-h-[360px] lg:max-h-[560px] lg:max-w-[480px]">
-            {PROJECTS.map((project, index) => (
+            {projects.map((project, index) => (
               <button
                 key={project.id}
                 type="button"
@@ -278,22 +304,22 @@ export function Projects() {
                 }}
                 onClick={() => {
                   if (index === activeIndexRef.current) {
-                    navigate(`/projects/${projectRoutes[project.id]}`);
+                    navigate(`/projects/${project.id}`);
                   } else {
                     scrollToChapter(index);
                   }
                 }}
                 aria-label={
                   index === activeIndex
-                    ? `Explore ${project.name}`
-                    : `Jump to ${project.name}`
+                    ? `Explore ${project.title}`
+                    : `Jump to ${project.title}`
                 }
                 aria-current={index === activeIndex ? 'true' : undefined}
                 className="absolute inset-0 h-full w-full cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-ink p-0 text-left shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)] will-change-[transform,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:rounded-none"
               >
                 <img
                   src={project.image}
-                  alt={project.name}
+                  alt={project.title}
                   loading="eager"
                   decoding="async"
                   draggable={false}
@@ -328,11 +354,11 @@ export function Projects() {
 
           {/* Clickable chapter indicator dots */}
           <div className="mt-5 flex items-center gap-3 lg:mt-9">
-            {PROJECTS.map((project, index) => (
+            {projects.map((project, index) => (
               <button
                 key={project.id}
                 type="button"
-                aria-label={`Show ${project.name}`}
+                aria-label={`Show ${project.title}`}
                 aria-current={index === activeIndex ? 'true' : undefined}
                 onClick={() => scrollToChapter(index)}
                 className={`h-2 rounded-full transition-all duration-300 ${
@@ -348,7 +374,7 @@ export function Projects() {
           ref={chaptersRef}
           className="relative z-10 order-2 px-6 pb-[16vh] sm:px-12 lg:order-1 lg:px-14 lg:py-[10vh] xl:px-16"
         >
-          {PROJECTS.map((project, index) => (
+          {projects.map((project, index) => (
             <article
               key={project.id}
               ref={(el) => {
@@ -367,7 +393,7 @@ export function Projects() {
                 className="max-w-xl will-change-[transform,opacity]"
               >
                 <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold sm:text-xs">
-                  ◆ &nbsp;Latest Projects · 0{index + 1} / 0{PROJECTS.length}
+                  ◆ &nbsp;Latest Projects · 0{index + 1} / 0{projects.length}
                 </span>
 
                 <p className="mt-4 font-mono text-xs uppercase tracking-[0.2em] text-white/45">
@@ -375,7 +401,7 @@ export function Projects() {
                 </p>
 
                 <h2 className="mt-3 font-cormorant text-3xl font-light uppercase leading-[0.98] tracking-[0.04em] text-[#ECECE8] sm:mt-4 sm:text-5xl lg:text-6xl xl:text-[4.25rem]">
-                  {project.name}
+                  {project.title}
                 </h2>
 
                 <p className="mt-4 max-w-md font-body text-xs font-light leading-relaxed text-white/70 sm:mt-6 sm:text-base sm:leading-7">
@@ -384,7 +410,7 @@ export function Projects() {
 
                 <div className="mt-6 flex items-center gap-5 sm:mt-8">
                   <Link
-                    to={`/projects/${projectRoutes[project.id]}`}
+                    to={`/projects/${project.id}`}
                     className="group inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-gold transition-colors hover:text-white"
                   >
                     <span>Explore project</span>
