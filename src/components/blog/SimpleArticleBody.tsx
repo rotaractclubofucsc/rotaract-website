@@ -2,6 +2,8 @@ import React from 'react';
 
 interface SimpleArticleBodyProps {
   content: string;
+  variant?: 'default' | 'newspaper';
+  lineHeight?: number;
 }
 
 type Block =
@@ -20,7 +22,7 @@ const SAFE_IMAGE_SRC = /^(https?:\/\/|\/|data:image\/)/i;
  * Parses inline markdown-like formatting (**bold**, *italic*, __underline__, `code`, [text](url))
  * into safe React nodes without dangerouslySetInnerHTML.
  */
-export function renderInlineFormatting(text: string): React.ReactNode[] {
+export function renderInlineFormatting(text: string, newspaper = false): React.ReactNode[] {
   const tokenRegex =
     /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
 
@@ -37,17 +39,25 @@ export function renderInlineFormatting(text: string): React.ReactNode[] {
     const token = match[0];
     if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(
-        <strong key={key++} className="font-semibold text-ink dark:text-white">
-          {renderInlineFormatting(token.slice(2, -2))}
+        <strong
+          key={key++}
+          className={newspaper ? 'font-semibold' : 'font-semibold text-ink dark:text-white'}
+          style={newspaper ? { color: 'var(--np-ink)' } : undefined}
+        >
+          {renderInlineFormatting(token.slice(2, -2), newspaper)}
         </strong>
       );
     } else if (token.startsWith('__') && token.endsWith('__')) {
       nodes.push(
         <span
           key={key++}
-          className="underline decoration-[#C5A047]/70 underline-offset-4"
+          className={
+            newspaper
+              ? 'underline decoration-[#66C3E5] decoration-[1.5px] underline-offset-4'
+              : 'underline decoration-[#C5A047]/70 underline-offset-4'
+          }
         >
-          {renderInlineFormatting(token.slice(2, -2))}
+          {renderInlineFormatting(token.slice(2, -2), newspaper)}
         </span>
       );
     } else if (
@@ -56,14 +66,23 @@ export function renderInlineFormatting(text: string): React.ReactNode[] {
     ) {
       nodes.push(
         <em key={key++} className="italic">
-          {renderInlineFormatting(token.slice(1, -1))}
+          {renderInlineFormatting(token.slice(1, -1), newspaper)}
         </em>
       );
     } else if (token.startsWith('`') && token.endsWith('`')) {
       nodes.push(
         <code
           key={key++}
-          className="break-all rounded bg-black/5 px-1.5 py-0.5 font-mono text-sm text-ink dark:bg-white/10 dark:text-white"
+          className={
+            newspaper
+              ? 'break-all border px-1.5 py-0.5 font-np-mono text-[0.86em]'
+              : 'break-all rounded bg-black/5 px-1.5 py-0.5 font-mono text-sm text-ink dark:bg-white/10 dark:text-white'
+          }
+          style={
+            newspaper
+              ? { borderColor: 'var(--np-rule)', backgroundColor: 'var(--np-paper-deep)', color: 'var(--np-ink)' }
+              : undefined
+          }
         >
           {token.slice(1, -1)}
         </code>
@@ -77,7 +96,11 @@ export function renderInlineFormatting(text: string): React.ReactNode[] {
             href={linkMatch[2]}
             target="_blank"
             rel="noreferrer"
-            className="break-words text-[#0A2472] underline decoration-[#C5A047] underline-offset-4 transition hover:text-[#C5A047] dark:text-[#C5A047]"
+            className={
+              newspaper
+                ? 'break-words underline decoration-[#66C3E5] underline-offset-4 transition hover:text-[#EAE06A]'
+                : 'break-words text-[#0A2472] underline decoration-[#C5A047] underline-offset-4 transition hover:text-[#C5A047] dark:text-[#C5A047]'
+            }
           >
             {linkMatch[1]}
           </a>
@@ -218,8 +241,156 @@ function parseBlocks(raw: string): Block[] {
  * Renders formatted blog topics, paragraphs, quotes, dividers, inline images,
  * ordered/unordered lists, and inline styles with safe word wrapping.
  */
-export function SimpleArticleBody({ content }: SimpleArticleBodyProps) {
+export function SimpleArticleBody({
+  content,
+  variant = 'default',
+  lineHeight = 1.85
+}: SimpleArticleBodyProps) {
   const blocks = parseBlocks(content);
+  const isNews = variant === 'newspaper';
+
+  if (isNews) {
+    let firstParagraphSeen = false;
+
+    return (
+      <div
+        className="min-w-0 max-w-full space-y-6 break-words [overflow-wrap:anywhere] font-np-serif text-[1.08rem] sm:text-[1.18rem]"
+        style={{ color: 'var(--np-ink)', lineHeight }}
+      >
+        {blocks.map((block, index) => {
+          if (block.type === 'h2') {
+            return (
+              <h2
+                key={index}
+                className="break-words [overflow-wrap:anywhere] border-t pt-6 font-np-display text-3xl leading-[1.05] tracking-[-0.01em] sm:text-4xl"
+                style={{ borderColor: 'var(--np-rule)', color: 'var(--np-ink)' }}
+              >
+                {renderInlineFormatting(block.text, true)}
+              </h2>
+            );
+          }
+
+          if (block.type === 'h3') {
+            return (
+              <h3
+                key={index}
+                className="break-words [overflow-wrap:anywhere] pt-3 font-np-display text-2xl leading-tight sm:text-[1.85rem]"
+                style={{ color: 'var(--np-ink)' }}
+              >
+                {renderInlineFormatting(block.text, true)}
+              </h3>
+            );
+          }
+
+          if (block.type === 'ul') {
+            return (
+              <ul
+                key={index}
+                className="list-square space-y-2.5 pl-6 break-words [overflow-wrap:anywhere]"
+                style={{ color: 'var(--np-ink-muted)', listStyleType: 'square' }}
+              >
+                {block.items.map((item, itemIdx) => (
+                  <li key={itemIdx} className="pl-1">
+                    {renderInlineFormatting(item, true)}
+                  </li>
+                ))}
+              </ul>
+            );
+          }
+
+          if (block.type === 'ol') {
+            return (
+              <ol
+                key={index}
+                className="list-decimal space-y-2.5 pl-6 break-words [overflow-wrap:anywhere]"
+                style={{ color: 'var(--np-ink-muted)' }}
+              >
+                {block.items.map((item, itemIdx) => (
+                  <li key={itemIdx} className="pl-1">
+                    {renderInlineFormatting(item, true)}
+                  </li>
+                ))}
+              </ol>
+            );
+          }
+
+          if (block.type === 'quote') {
+            return (
+              <blockquote
+                key={index}
+                className="my-8 border-l-2 py-2 pl-6 font-np-display text-2xl italic leading-snug sm:text-3xl"
+                style={{ borderColor: '#EAE06A', color: 'var(--np-ink)' }}
+              >
+                {block.lines.map((line, lineIdx) => (
+                  <React.Fragment key={lineIdx}>
+                    {renderInlineFormatting(line, true)}
+                    {lineIdx < block.lines.length - 1 && <br />}
+                  </React.Fragment>
+                ))}
+              </blockquote>
+            );
+          }
+
+          if (block.type === 'hr') {
+            return (
+              <div
+                key={index}
+                aria-hidden="true"
+                className="my-10 flex items-center gap-4"
+                style={{ color: 'var(--np-ink-faint)' }}
+              >
+                <span className="h-px flex-1" style={{ backgroundColor: 'var(--np-rule)' }} />
+                <span className="text-xs">◆</span>
+                <span className="h-px flex-1" style={{ backgroundColor: 'var(--np-rule)' }} />
+              </div>
+            );
+          }
+
+          if (block.type === 'image') {
+            return (
+              <figure
+                key={index}
+                className="my-8 border p-2.5"
+                style={{ borderColor: 'var(--np-rule)', backgroundColor: 'var(--np-paper-deep)' }}
+              >
+                <img
+                  src={block.src}
+                  alt={block.alt || 'Article image'}
+                  loading="lazy"
+                  className="w-full object-cover"
+                />
+                {block.alt && (
+                  <figcaption
+                    className="mt-2 font-np-mono text-[10px] uppercase tracking-[0.14em]"
+                    style={{ color: 'var(--np-ink-muted)' }}
+                  >
+                    {block.alt}
+                  </figcaption>
+                )}
+              </figure>
+            );
+          }
+
+          const useDropCap = !firstParagraphSeen;
+          firstParagraphSeen = true;
+
+          return (
+            <p
+              key={index}
+              className={`break-words [overflow-wrap:anywhere] ${useDropCap ? 'np-dropcap' : ''}`}
+            >
+              {block.lines.map((line, lineIdx) => (
+                <React.Fragment key={lineIdx}>
+                  {renderInlineFormatting(line, true)}
+                  {lineIdx < block.lines.length - 1 && <br />}
+                </React.Fragment>
+              ))}
+            </p>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className="min-w-0 max-w-full space-y-5 break-words [overflow-wrap:anywhere] text-base leading-relaxed text-ink/80 dark:text-white/80 sm:text-lg sm:leading-8">

@@ -1,11 +1,12 @@
 
-import React, { Suspense, useEffect, lazy } from 'react';
+import { Suspense, useEffect, lazy } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Loader } from './components/Loader';
 import { Navbar } from './components/Navbar';
 import { ScrollToTop } from './components/ScrollToTop';
 import { Footer } from './components/sections/Footer';
 import { ThemeProvider } from './lib/theme';
+import { NewspaperProvider } from './components/newspaper/NewspaperContext';
 import { NewHeroPage } from './pages/NewHeroPage';
 
 // Code-split secondary routes for faster initial load
@@ -35,11 +36,12 @@ function AppInner() {
   // The new cinematic hero lives at / — it ships its own nav so we hide the global one
   const isHome = pathname === '/';
   const isAdminRoute = pathname.startsWith('/admin');
+  const isBlogRoute = pathname === '/blog' || pathname.startsWith('/blog/');
 
-  // Instant scrolling on the cinematic hero so scroll-linked zoom isn't eased by CSS
+  // Instant scrolling on cinematic hero & digital newspaper so scroll-linked transforms stay razor-smooth
   useEffect(() => {
     const root = document.documentElement;
-    if (isHome) {
+    if (isHome || isBlogRoute) {
       root.style.scrollBehavior = 'auto';
     } else {
       root.style.scrollBehavior = '';
@@ -47,13 +49,13 @@ function AppInner() {
     return () => {
       root.style.scrollBehavior = '';
     };
-  }, [isHome]);
+  }, [isHome, isBlogRoute]);
 
   return (
     <div className="w-full overflow-x-clip bg-white font-body text-ink transition-colors duration-300 dark:bg-ink dark:text-white">
       <ScrollToTop />
-      {!isAdminRoute && <Loader />}
-      {!isHome && !isAdminRoute && <Navbar />}
+      {!isAdminRoute && !isBlogRoute && <Loader />}
+      {!isHome && !isAdminRoute && !isBlogRoute && <Navbar />}
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<NewHeroPage />} />
@@ -78,7 +80,7 @@ function AppInner() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-      {!isAdminRoute && <Footer />}
+      {!isAdminRoute && !isBlogRoute && <Footer />}
     </div>
   );
 }
@@ -86,7 +88,9 @@ function AppInner() {
 export function App() {
   return (
     <ThemeProvider>
-      <AppInner />
+      <NewspaperProvider>
+        <AppInner />
+      </NewspaperProvider>
     </ThemeProvider>
   );
 }
