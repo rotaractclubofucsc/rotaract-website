@@ -8,12 +8,13 @@ import { Footer } from './components/sections/Footer';
 import { ThemeProvider } from './lib/theme';
 import { NewspaperProvider } from './components/newspaper/NewspaperContext';
 import { NewHeroPage } from './pages/NewHeroPage';
+import { BlogPage } from './pages/BlogPage';
+import { ArticlePage } from './pages/ArticlePage';
+import { CulturalCursor } from './components/ui/CulturalCursor';
 
 // Code-split secondary routes for faster initial load
 const AvenueDetailPage = lazy(() => import('./pages/AvenueDetailPage').then((m) => ({ default: m.AvenueDetailPage })));
-const ArticlePage = lazy(() => import('./pages/ArticlePage').then((m) => ({ default: m.ArticlePage })));
 const BoardPage = lazy(() => import('./pages/BoardPage').then((m) => ({ default: m.BoardPage })));
-const BlogPage = lazy(() => import('./pages/BlogPage').then((m) => ({ default: m.BlogPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
 const GalleryPage = lazy(() => import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage })));
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage').then((m) => ({ default: m.ProjectDetailPage })));
@@ -23,11 +24,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m
 import { AdminGuard } from './components/admin/AdminGuard';
 
 function RouteFallback() {
-  return (
-    <div className="flex min-h-[60vh] w-full items-center justify-center bg-[#0c0f17]">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-gold/20 border-t-gold" />
-    </div>
-  );
+  return <div className="min-h-screen w-full bg-[#080506]" aria-hidden="true" />;
 }
 
 /* AppInner is a child of BrowserRouter so useLocation() works here */
@@ -54,6 +51,7 @@ function AppInner() {
   return (
     <div className="w-full overflow-x-clip bg-white font-body text-ink transition-colors duration-300 dark:bg-ink dark:text-white">
       <ScrollToTop />
+      {!isAdminRoute && <CulturalCursor />}
       {!isAdminRoute && !isBlogRoute && <Loader />}
       {!isHome && !isAdminRoute && !isBlogRoute && <Navbar />}
       <Suspense fallback={<RouteFallback />}>

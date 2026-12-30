@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { MapPin, CalendarDays } from 'lucide-react';
-import { getEvents, type EventItem } from '../../lib/data';
+import { type EventItem } from '../../lib/data';
+import { fetchEventsFromSupabase, getEvents } from '../../lib/siteContentData';
 
 /* ─────────────────────────────────────────────────────────────────────────
    Live countdown
@@ -354,10 +355,15 @@ export function Events() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const sync = () => setEvents(getEvents());
+    void fetchEventsFromSupabase().then((rows) => {
+      if (active && rows) setEvents(rows);
+    });
     window.addEventListener('storage', sync);
     window.addEventListener('rotaract_events_updated', sync);
     return () => {
+      active = false;
       window.removeEventListener('storage', sync);
       window.removeEventListener('rotaract_events_updated', sync);
     };

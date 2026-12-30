@@ -12,6 +12,7 @@ export function VideoHero() {
   const heroVisibleZoneRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoReady, setVideoReady] = useState(false);
   const [portalOnCream, setPortalOnCream] = useState(false);
   const [avenuesOpen, setAvenuesOpen] = useState(false);
   const avenuesTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -53,6 +54,9 @@ export function VideoHero() {
   useEffect(() => {
     const video = videoRef.current;
     if (video) {
+      if (video.readyState >= 2) {
+        setVideoReady(true);
+      }
       video.play().catch(() => {
         // Autoplay may be restricted until interaction
       });
@@ -86,7 +90,18 @@ export function VideoHero() {
     <div id="new-hero-container" className="relative w-full bg-black text-white">
       {/* ── FIXED BACKGROUND VIDEO & PROGRESSIVE OVERLAYS ────────────────── */}
       <div ref={backdropRef} className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
-        <motion.div className="h-full w-full" style={{ filter: videoFilter }}>
+        <motion.div className="relative h-full w-full" style={{ filter: videoFilter }}>
+          {/* Instant sharp poster frame visible from 0ms while video buffers; hidden once playing */}
+          <img
+            src="/assets/video-poster.jpg"
+            alt=""
+            aria-hidden="true"
+            decoding="sync"
+            fetchPriority="high"
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+              videoReady ? 'opacity-0 pointer-events-none' : 'opacity-95'
+            }`}
+          />
           <video
             ref={videoRef}
             src="/assets/video.mp4"
@@ -96,12 +111,21 @@ export function VideoHero() {
             loop
             playsInline
             preload="auto"
+            onLoadedData={() => {
+              setVideoReady(true);
+              videoRef.current?.play().catch(() => {
+                // Autoplay may be restricted until interaction
+              });
+            }}
+            onPlaying={() => setVideoReady(true)}
             onCanPlay={() => {
               videoRef.current?.play().catch(() => {
                 // Autoplay may be restricted until interaction
               });
             }}
-            className="h-full w-full object-cover opacity-95"
+            className={`relative z-[1] h-full w-full object-cover transition-opacity duration-500 ${
+              videoReady ? 'opacity-100' : 'opacity-0'
+            }`}
           />
         </motion.div>
 

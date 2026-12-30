@@ -9,8 +9,13 @@ import {
   type ProjectCatalogItem,
 } from '../lib/impactData';
 import { isSupabaseConfigured } from '../lib/supabase';
+import {
+  fetchSiteSettingsFromSupabase,
+  getSiteSettings,
+  type ProjectsHeroMetric
+} from '../lib/siteContentData';
 
-const PROJECTS_HERO_IMAGE = '/assets/avenues/professional_development.webp';
+const PROJECTS_HERO_IMAGE = '/assets/heroes/projects_hero.webp';
 
 const STATEMENT_WORDS =
   'ROTARACTORS BRING SHARP PURPOSE AND DEEP EMPATHY TO BUILD LASTING INITIATIVES THAT UPLIFT EVERY COMMUNITY.'.split(
@@ -224,11 +229,30 @@ function ProjectStatementSection() {
 }
 
 export function ProjectsPage() {
+  const [heroMetrics, setHeroMetrics] = useState<ProjectsHeroMetric[]>(
+    () => getSiteSettings().projectsHeroMetrics
+  );
   const initialCached = isSupabaseConfigured ? getCachedSupabaseProjects() : getProjects();
   const [catalog, setCatalog] = useState<ProjectCatalogItem[]>(() => initialCached ?? []);
   const [isLoading, setIsLoading] = useState<boolean>(
     () => isSupabaseConfigured && initialCached === null
   );
+
+  useEffect(() => {
+    let active = true;
+    const syncMetrics = () => setHeroMetrics(getSiteSettings().projectsHeroMetrics);
+    syncMetrics();
+    void fetchSiteSettingsFromSupabase().then((s) => {
+      if (active && s) setHeroMetrics(s.projectsHeroMetrics);
+    });
+    window.addEventListener('storage', syncMetrics);
+    window.addEventListener('rotaract_site_settings_updated', syncMetrics);
+    return () => {
+      active = false;
+      window.removeEventListener('storage', syncMetrics);
+      window.removeEventListener('rotaract_site_settings_updated', syncMetrics);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -281,12 +305,11 @@ export function ProjectsPage() {
       overviewSubtitle="Rotaract Club of UCSC · Projects Catalog"
       tagline="“Every project is a shared signature.”"
       subTagline="Discover the initiatives, people, and moments turning intention into visible change."
-      metrics={[
-        { value: '40', label: 'Total Projects' },
-        { value: '34', label: 'Ongoing' },
-        { value: '10', label: 'Collaborations' },
-        { value: '450+', label: 'Volunteer Hours' },
-      ]}
+      metrics={heroMetrics.map((m) => ({
+        value: `${m.target}${m.suffix}`,
+        label: m.label,
+        accent: m.gold ? 'gold' : 'white'
+      }))}
       eyebrow="Mandate & Impact"
       leadParagraph="Across every avenue of service, our members design and deliver initiatives that create tangible, lasting value for undergraduates, local communities, and international partners."
       secondaryParagraph="Explore our complete archive to see the stories, milestones, and teams behind each initiative."

@@ -118,6 +118,19 @@ main.pt-24 {
 .animate-marquee {
   animation: marquee 32s linear infinite;
 }
+/* Sri Lankan Cultural Custom Cursor (fine pointer desktop only) */
+body.cultural-cursor-active,
+body.cultural-cursor-active * {
+  cursor: none !important;
+}
+body.cultural-cursor-active input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]),
+body.cultural-cursor-active textarea,
+body.cultural-cursor-active [contenteditable="true"] {
+  cursor: text !important;
+}
+body.cultural-cursor-active select {
+  cursor: pointer !important;
+}
 .marquee-pause:hover .animate-marquee {
   animation-play-state: paused;
 }

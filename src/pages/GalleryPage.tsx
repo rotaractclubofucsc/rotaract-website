@@ -11,15 +11,17 @@ import { Reveal } from '../components/ui/Reveal';
 import {
   getGalleryAlbums,
   getGalleryPhotos,
+  getGalleryVideos,
+  fetchGalleryAlbumsFromSupabase,
   fetchGalleryPhotosFromSupabase,
+  fetchGalleryVideosFromSupabase,
   GALLERY_STATS,
-  GALLERY_VIDEOS,
   type GalleryAlbum,
   type GalleryPhoto,
   type GalleryVideo
 } from '../lib/galleryData';
 
-const GALLERY_HERO_IMAGE = '/assets/avenues/public_relations.webp';
+const GALLERY_HERO_IMAGE = '/assets/heroes/gallery_hero.webp';
 
 export function GalleryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -27,25 +29,33 @@ export function GalleryPage() {
   const [activeAlbum, setActiveAlbum] = useState<string | null>(() => albumParam);
   const [albums, setAlbums] = useState<GalleryAlbum[]>(() => getGalleryAlbums());
   const [allPhotos, setAllPhotos] = useState<GalleryPhoto[]>(() => getGalleryPhotos());
+  const [videos, setVideos] = useState<GalleryVideo[]>(() => getGalleryVideos());
   const [activePhotoId, setActivePhotoId] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<GalleryVideo | null>(null);
 
   useEffect(() => {
     let active = true;
-    const sync = () => {
+    const syncLocal = () => {
       setAlbums(getGalleryAlbums());
       setAllPhotos(getGalleryPhotos());
-      void fetchGalleryPhotosFromSupabase().then((rows) => {
-        if (active && rows) setAllPhotos(rows);
-      });
+      setVideos(getGalleryVideos());
     };
-    sync();
-    window.addEventListener('storage', sync);
-    window.addEventListener('rotaract_gallery_updated', sync);
+    syncLocal();
+    void fetchGalleryAlbumsFromSupabase().then((rows) => {
+      if (active && rows) setAlbums(rows.filter((a) => a.visibility !== 'private'));
+    });
+    void fetchGalleryPhotosFromSupabase().then((rows) => {
+      if (active && rows) setAllPhotos(rows);
+    });
+    void fetchGalleryVideosFromSupabase().then((rows) => {
+      if (active && rows) setVideos(rows);
+    });
+    window.addEventListener('storage', syncLocal);
+    window.addEventListener('rotaract_gallery_updated', syncLocal);
     return () => {
       active = false;
-      window.removeEventListener('storage', sync);
-      window.removeEventListener('rotaract_gallery_updated', sync);
+      window.removeEventListener('storage', syncLocal);
+      window.removeEventListener('rotaract_gallery_updated', syncLocal);
     };
   }, []);
 
@@ -190,7 +200,7 @@ export function GalleryPage() {
             </p>
           </Reveal>
           <div className="grid gap-5 md:grid-cols-3">
-            {GALLERY_VIDEOS.map((video, index) => (
+            {videos.map((video, index) => (
               <Reveal key={video.id} delay={index * 0.08}>
                 <button
                   type="button"

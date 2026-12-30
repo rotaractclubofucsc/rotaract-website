@@ -354,3 +354,67 @@ export function getLeadershipMembers(): LeadershipMember[] {
   }
   return defaults;
 }
+
+export async function upsertLeadershipMemberToSupabase(
+  member: LeadershipMember,
+  orderIndex = 0
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+
+  const legacyPayload = {
+    id: member.id || `leader-${Date.now()}`,
+    name: member.name,
+    role: member.role,
+    avenue: member.avenue || null,
+    committee: member.committee || 'directors',
+    image_url: member.image,
+    quote: member.quote,
+    bio: member.bio,
+    linkedin_url: member.linkedin || null,
+    order_index: orderIndex
+  };
+
+  const { error } = await supabase.from('leadership_members').upsert({
+    ...legacyPayload,
+    email: member.email || null
+  });
+  if (!error) return { ok: true };
+
+  const { error: retryErr } = await supabase.from('leadership_members').upsert(legacyPayload);
+  return retryErr ? { ok: false, error: retryErr.message } : { ok: true };
+}
+
+export async function syncLeadershipOrderToSupabase(
+  list: LeadershipMember[]
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured || !list.length) return { ok: true };
+  const rows = list.map((m, idx) => ({
+    id: m.id || `leader-${idx + 1}`,
+    name: m.name,
+    role: m.role,
+    avenue: m.avenue || null,
+    committee: m.committee || 'directors',
+    image_url: m.image,
+    quote: m.quote,
+    bio: m.bio,
+    linkedin_url: m.linkedin || null,
+    email: m.email || null,
+    order_index: idx
+  }));
+  const { error } = await supabase.from('leadership_members').upsert(rows);
+  if (!error) return { ok: true };
+  const legacyRows = rows.map(({ email: _e, ...rest }) => rest);
+  const { error: retryErr } = await supabase.from('leadership_members').upsert(legacyRows);
+  return retryErr ? { ok: false, error: retryErr.message } : { ok: true };
+}
+
+export async function deleteLeadershipMemberFromSupabase(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+  const { error } = await supabase.from('leadership_members').delete().eq('id', id);
+  return error ? { ok: false, error: error.message } : { ok: true };
+}

@@ -57,7 +57,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     longDescription: 'Club Service holds the human heartbeat of Rotaract UCSC together. From the very first orientation to lifelong alumni bonds, this avenue orchestrates the traditions, fellowship nights, general meetings, and cross-batch connections that ensure no member ever feels like a stranger.',
     tagline: 'The culture engine behind a connected club.',
     icon: UsersIcon,
-    image: "/1e74bf3b-bd1e-4979-a2ae-f0d17883d4b4.jpg",
+    image: "/assets/gallery/1000198113.jpg.webp",
     heroInkImage: "/assets/avenues/club_services.webp",
     photoFrame: {
       main: "/assets/avenues/club-service-main.jpg",
@@ -87,7 +87,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     longDescription: 'Rooted in empathy and direct grassroots engagement, Community Service addresses pressing societal challenges across Sri Lanka, delivering sustainable healthcare, educational upliftment, and community aid with transparency.',
     tagline: 'Turning local care into collective action.',
     icon: HeartHandshakeIcon,
-    image: "/d9bd489e-919e-405e-9ba0-68bc147e9344.jpg",
+    image: "/assets/gallery/IMG_8449.webp",
     heroInkImage: "/assets/avenues/community_services.webp",
     photoFrame: {
       main: "/assets/gallery/IMG_8449.webp",
@@ -117,7 +117,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     longDescription: 'International Relations connects Rotaract UCSC to the world. Through twin club agreements, international cultural exchanges, peace forums, and joint global service initiatives across Asia, Europe, and the Americas, we give members a truly borderless perspective on service.',
     tagline: 'A local club with a global point of view.',
     icon: Globe2Icon,
-    image: "/67a57244-695d-4354-86ae-42f897a404b4.jpg",
+    image: "/assets/gallery/IMG_8232.webp",
     heroInkImage: "/assets/avenues/international_relations.webp",
     photoFrame: {
       main: "/assets/gallery/IMG_8232.webp",
@@ -146,7 +146,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     longDescription: 'Professional Development bridges academia and industry. By hosting corporate career fairs, mock interview bootcamps, executive leadership workshops, and direct mentorship with industry titans, we empower computing and management students to excel with confidence.',
     tagline: 'Growing capable leaders, together.',
     icon: GraduationCapIcon,
-    image: "/7bd60e2b-0f1c-4507-9b7b-43763cc9d0f6.jpg",
+    image: "/assets/gallery/1000198160.jpg.webp",
     heroInkImage: "/assets/avenues/professional_development.webp",
     photoFrame: {
       main: "/assets/gallery/1000198160.jpg.webp",
@@ -176,7 +176,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     longDescription: 'Public Relations is the creative voice and brand guardian of Rotaract UCSC. Through cinematic photography, compelling copy, multi-channel social media campaigns, and print press coverage, we highlight our members’ dedicated service.',
     tagline: 'Giving every act of service a voice.',
     icon: MegaphoneIcon,
-    image: "/6cd30f0e-0ef7-4660-8a0d-f31ff0b33536.jpg",
+    image: "/assets/gallery/NO_FUSION_0723_005.webp",
     heroInkImage: "/assets/avenues/public_relations.webp",
     photoFrame: {
       main: "/assets/gallery/1000198166.jpg.webp",
@@ -206,7 +206,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     longDescription: 'Sports & Recreation brings vibrant physical energy, competitive spirit, and deep camaraderie to the club. From intense cricket encounters and badminton showdowns to university e-sports leagues and wellness hikes, we champion healthy living and team bonding.',
     tagline: 'Shared play. Stronger bonds.',
     icon: TrophyIcon,
-    image: "/9ea0281f-b406-40be-843a-2f5feee2eadb.jpg",
+    image: "/assets/gallery/NO_FUSION_0701_018.webp",
     heroInkImage: "/assets/avenues/sports.webp",
     photoFrame: {
       main: "/assets/gallery/NO_FUSION_0721_124.webp",
@@ -236,7 +236,7 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     longDescription: 'Finance Service provides the vital financial backbone that transforms ambitious visions into tangible reality. We ensure absolute fiscal integrity, design sustainable revenue channels, build corporate sponsor relationships, and manage budgets with precision.',
     tagline: 'Sustaining purpose with smart stewardship.',
     icon: WalletIcon,
-    image: "/3f14fe35-b548-4965-8c3f-3b2cfbb4f675.jpg",
+    image: "/assets/gallery/NO_FUSION_0723_033_(1).webp",
     heroInkImage: "/assets/avenues/finance.webp",
     photoFrame: {
       main: "/assets/gallery/NO_FUSION_0723_033_(1).webp",
@@ -266,8 +266,8 @@ export const AVENUE_DETAILS: AvenueDetail[] = [
     longDescription: 'Digital Services builds the modern digital infrastructure that powers Rotaract UCSC. Drawing on the premier computing talent of UCSC, we design world-class web applications, automated registration workflows, and cutting-edge tech experiences.',
     tagline: 'Crafting the club’s digital heartbeat.',
     icon: MonitorSmartphoneIcon,
-    image: "/275ad849-1b14-4559-a11c-460d2229c27b.jpg",
-    heroInkImage: "/assets/avenues/banners/digital-services.jpg",
+    image: "/assets/gallery/1000198166.jpg.webp",
+    heroInkImage: "/assets/avenues/digital_services.webp",
     photoFrame: {
       main: "/assets/gallery/IMG_8211.webp",
       top: "/assets/gallery/1000198159.jpg.webp",
@@ -311,6 +311,8 @@ export interface ProjectCatalogItem {
   objectives?: string[];
   organisingTeam?: string;
   galleryAlbumId?: string;
+  featured?: boolean;
+  orderIndex?: number;
 }
 
 export const PROJECT_CATALOG: ProjectCatalogItem[] = [
@@ -420,11 +422,71 @@ export async function fetchProjectsFromSupabase(): Promise<ProjectCatalogItem[] 
     storyTitle: row.story_title ? String(row.story_title) : undefined,
     storyParagraphs: Array.isArray(row.story_paragraphs) ? row.story_paragraphs.map(String) : undefined,
     objectives: Array.isArray(row.objectives) ? row.objectives.map(String) : undefined,
-    galleryAlbumId: row.gallery_album_id ? String(row.gallery_album_id) : undefined
+    galleryAlbumId: row.gallery_album_id ? String(row.gallery_album_id) : undefined,
+    featured: Boolean(row.featured),
+    orderIndex: row.order_index !== undefined && row.order_index !== null ? Number(row.order_index) : undefined
   }));
 
   cachedSupabaseProjects = mapped;
   return mapped;
+}
+
+export async function upsertProjectToSupabase(
+  proj: ProjectCatalogItem
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+
+  const legacyPayload = {
+    id: proj.id,
+    name: proj.title,
+    category: proj.category,
+    avenue: proj.avenue,
+    status: proj.status,
+    date: proj.date,
+    year: proj.year,
+    description: proj.description,
+    image_url: proj.image,
+    volunteers: String(proj.volunteers),
+    photos_count: String(proj.photos),
+    collaboration: proj.collaboration || null
+  };
+
+  const { error } = await supabase.from('projects').upsert({
+    ...legacyPayload,
+    visibility: proj.visibility || 'public',
+    likes: proj.likes || 0,
+    organising_team: proj.organisingTeam || null,
+    story_title: proj.storyTitle || null,
+    story_paragraphs: proj.storyParagraphs || [],
+    objectives: proj.objectives || [],
+    gallery_album_id: proj.galleryAlbumId || null,
+    featured: Boolean(proj.featured),
+    order_index: proj.orderIndex ?? 0
+  });
+
+  if (!error) return { ok: true };
+  const { error: retryError } = await supabase.from('projects').upsert(legacyPayload);
+  return retryError ? { ok: false, error: retryError.message } : { ok: true };
+}
+
+export async function toggleProjectVisibilityInSupabase(
+  id: string,
+  visibility: 'public' | 'private'
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+  const { error } = await supabase.from('projects').update({ visibility }).eq('id', id);
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export async function deleteProjectFromSupabase(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  const { isSupabaseConfigured, supabase } = await import('./supabase');
+  if (!isSupabaseConfigured) return { ok: true };
+  const { error } = await supabase.from('projects').delete().eq('id', id);
+  return error ? { ok: false, error: error.message } : { ok: true };
 }
 
 export function getProjects(includePrivate = false): ProjectCatalogItem[] {

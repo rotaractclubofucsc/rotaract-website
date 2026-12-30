@@ -10,6 +10,7 @@ import {
   type Article
 } from '../lib/blogData';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { subscribeNewsletter } from '../lib/siteContentData';
 import { useNewspaper } from '../components/newspaper/NewspaperContext';
 import { PressStage } from '../components/newspaper/PressStage';
 import { PrintingPressIntro } from '../components/newspaper/PrintingPressIntro';
@@ -71,17 +72,18 @@ export function BlogPage() {
 
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [subscribed, setSubscribed] = useState(false);
+  const [subscribeMsg, setSubscribeMsg] = useState<string | null>(null);
+  const [subscribing, setSubscribing] = useState(false);
   const [emailInput, setEmailInput] = useState('');
   const [isBelowFold, setIsBelowFold] = useState(shouldRestoreScroll);
 
   const foldAnchorRef = useRef<HTMLDivElement>(null);
   const didCheckIntroRef = useRef(false);
 
-  const initialCached = isSupabaseConfigured ? getCachedSupabaseArticles() : getArticles();
-  const [articles, setArticles] = useState<Article[]>(() => initialCached ?? []);
-  const [isLoading, setIsLoading] = useState<boolean>(
-    () => isSupabaseConfigured && initialCached === null
+  const [articles, setArticles] = useState<Article[]>(
+    () => getCachedSupabaseArticles() ?? getArticles()
   );
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   // Restore exact blog list scroll position when returning from an article
   useLayoutEffect(() => {
@@ -252,12 +254,25 @@ export function BlogPage() {
     }
   };
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (emailInput.trim()) {
+    if (!emailInput.trim() || subscribing) return;
+    setSubscribing(true);
+    setSubscribeMsg(null);
+    const res = await subscribeNewsletter(emailInput, 'blog_gazette');
+    setSubscribing(false);
+    if (res.ok) {
       setSubscribed(true);
+      setSubscribeMsg(
+        res.alreadySubscribed ? 'You are already subscribed.' : 'Subscribed to fresh editions.'
+      );
       setEmailInput('');
-      window.setTimeout(() => setSubscribed(false), 5000);
+      window.setTimeout(() => {
+        setSubscribed(false);
+        setSubscribeMsg(null);
+      }, 5000);
+    } else {
+      setSubscribeMsg(res.error || 'Could not subscribe right now.');
     }
   };
 
@@ -1089,7 +1104,8 @@ export function BlogPage() {
                   </div>
                   <button
                     type="submit"
-                    className="inline-flex w-full items-center justify-center gap-1.5 border py-2 font-np-mono text-[10px] font-semibold uppercase tracking-[0.18em] transition hover:bg-[#EAE06A] hover:text-[#18191B]"
+                    disabled={subscribing}
+                    className="inline-flex w-full items-center justify-center gap-1.5 border py-2 font-np-mono text-[10px] font-semibold uppercase tracking-[0.18em] transition hover:bg-[#EAE06A] hover:text-[#18191B] disabled:opacity-60"
                     style={{
                       borderColor: 'var(--np-rule-strong)',
                       backgroundColor: subscribed ? '#8EC5A2' : 'var(--np-slab-bg)',
@@ -1100,10 +1116,20 @@ export function BlogPage() {
                       <>
                         <Check className="h-3.5 w-3.5" /> Subscribed
                       </>
+                    ) : subscribing ? (
+                      'Saving...'
                     ) : (
                       'Subscribe to Edition'
                     )}
                   </button>
+                  {subscribeMsg && (
+                    <p
+                      className="font-np-mono text-[10px]"
+                      style={{ color: subscribed ? '#3B7A57' : '#C2415B' }}
+                    >
+                      {subscribeMsg}
+                    </p>
+                  )}
                 </form>
               </div>
             </div>

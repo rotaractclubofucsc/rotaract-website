@@ -1,14 +1,36 @@
-import { STATS } from '../../lib/data';
+import { useEffect, useRef, useState } from 'react';
+import {
+  fetchSiteSettingsFromSupabase,
+  getSiteSettings,
+  type ImpactStatItem
+} from '../../lib/siteContentData';
 import { Counter } from '../ui/Counter';
 import { Reveal } from '../ui/Reveal';
 import { Blob } from '../ui/Decor';
 import { useInView } from 'framer-motion';
-import { useRef } from 'react';
 
 export function Impact() {
-  const visibleStats = STATS.filter((stat) => stat.label !== 'Funds Raised');
+  const [visibleStats, setVisibleStats] = useState<ImpactStatItem[]>(
+    () => getSiteSettings().homepageStats
+  );
   const statsRef = useRef<HTMLDivElement>(null);
   const areStatsInView = useInView(statsRef, { once: true, amount: 0.75 });
+
+  useEffect(() => {
+    let active = true;
+    const sync = () => setVisibleStats(getSiteSettings().homepageStats);
+    sync();
+    void fetchSiteSettingsFromSupabase().then((settings) => {
+      if (active && settings) setVisibleStats(settings.homepageStats);
+    });
+    window.addEventListener('storage', sync);
+    window.addEventListener('rotaract_site_settings_updated', sync);
+    return () => {
+      active = false;
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('rotaract_site_settings_updated', sync);
+    };
+  }, []);
 
   return (
     <section className="golden-hue-wash relative w-full overflow-hidden bg-black pb-20 pt-10 text-[#ECECE8] md:pb-28 md:pt-16">
@@ -38,7 +60,6 @@ export function Impact() {
                     value={stat.value}
                     prefix={stat.prefix}
                     suffix={stat.suffix}
-                    minDigits={stat.minDigits}
                     startDelay={i * 180}
                     trigger={areStatsInView}
                   />

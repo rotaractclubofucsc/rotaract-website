@@ -12,6 +12,11 @@ import {
   ArrowUp } from
 'lucide-react';
 import { NAV_LINKS } from '../../lib/data';
+import {
+  fetchSiteSettingsFromSupabase,
+  getSiteSettings,
+  type SiteSettings
+} from '../../lib/siteContentData';
 import { useTheme } from '../../lib/theme';
 
 interface FooterSkyConfig {
@@ -131,17 +136,52 @@ function getFooterSky(pathname: string, isDarkTheme: boolean): FooterSkyConfig {
 const FOOTER_NOISE =
   "data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='.42'/%3E%3C/svg%3E";
 
-const SOCIAL_LINKS = [
-  { label: 'Instagram', href: 'https://www.instagram.com/rac_ucsc/', Icon: Instagram },
-  { label: 'Facebook', href: 'https://www.facebook.com/RotaractUCSC/', Icon: Facebook },
-  { label: 'LinkedIn', href: 'https://lk.linkedin.com/company/rotaractucsc', Icon: Linkedin },
-];
-
 export function Footer() {
   const { pathname } = useLocation();
   const { theme } = useTheme();
   const sky = getFooterSky(pathname, theme === 'dark');
+  const [settings, setSettings] = useState<SiteSettings>(() => getSiteSettings());
   const [showTop, setShowTop] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const sync = () => setSettings(getSiteSettings());
+    sync();
+    void fetchSiteSettingsFromSupabase().then((next) => {
+      if (active && next) setSettings(next);
+    });
+    window.addEventListener('storage', sync);
+    window.addEventListener('rotaract_site_settings_updated', sync);
+    return () => {
+      active = false;
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('rotaract_site_settings_updated', sync);
+    };
+  }, []);
+
+  const footerSocials = [
+    {
+      label: 'Instagram',
+      href:
+        settings.socials.find((s) => s.id === 'instagram')?.href ||
+        'https://www.instagram.com/rac_ucsc/',
+      Icon: Instagram
+    },
+    {
+      label: 'Facebook',
+      href:
+        settings.socials.find((s) => s.id === 'facebook')?.href ||
+        'https://www.facebook.com/RotaractUCSC/',
+      Icon: Facebook
+    },
+    {
+      label: 'LinkedIn',
+      href:
+        settings.socials.find((s) => s.id === 'linkedin')?.href ||
+        'https://lk.linkedin.com/company/rotaractucsc',
+      Icon: Linkedin
+    }
+  ];
   const [isMobile, setIsMobile] = useState(false);
   const landscapeRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
@@ -294,7 +334,7 @@ export function Footer() {
               lasting change across our community and beyond.
             </p>
             <div className="mt-5 flex gap-3">
-              {SOCIAL_LINKS.map(({ label, href, Icon }) =>
+              {footerSocials.map(({ label, href, Icon }) =>
               <a
                 key={label}
                 href={href}
@@ -333,17 +373,20 @@ export function Footer() {
             <ul className="space-y-3 text-sm">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#c5a047]" />
-                UCSC, 35 Reid Ave, Colombo 00700
+                {settings.clubAddress}
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 flex-shrink-0 text-[#c5a047]" />
-                <a href="mailto:rotaractclubofucsc@gmail.com" className="transition-colors hover:text-[#c5a047]">
-                  rotaractclubofucsc@gmail.com
+                <a
+                  href={`mailto:${settings.clubEmail}`}
+                  className="transition-colors hover:text-[#c5a047]"
+                >
+                  {settings.clubEmail}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 flex-shrink-0 text-[#c5a047]" />
-                +94 11 234 5678
+                {settings.clubPhone}
               </li>
             </ul>
             <div className="mt-4 overflow-hidden rounded-2xl ring-1 ring-white/10">

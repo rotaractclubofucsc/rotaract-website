@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Quote, ChevronLeft, ChevronRight } from 'lucide-react';
-import { TESTIMONIALS } from '../../lib/data';
+import {
+  fetchTestimonialsFromSupabase,
+  getTestimonials,
+  type TestimonialItem
+} from '../../lib/siteContentData';
 import { Blob } from '../ui/Decor';
 
 const smoothRange = (edge0: number, edge1: number, x: number) => {
@@ -9,6 +13,7 @@ const smoothRange = (edge0: number, edge1: number, x: number) => {
 };
 
 export function Testimonials() {
+  const [testimonials, setTestimonials] = useState<TestimonialItem[]>(() => getTestimonials());
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
   const sectionRef = useRef<HTMLElement>(null);
@@ -16,34 +21,55 @@ export function Testimonials() {
   const avatarImgRefs = useRef<(HTMLImageElement | null)[]>([]);
   const authorRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const scrollToIndex = useCallback((targetIndex: number) => {
-    const sectionEl = sectionRef.current;
-    if (!sectionEl) return;
-    const count = TESTIMONIALS.length;
-    const clamped = Math.max(0, Math.min(count - 1, targetIndex));
-    const vh = window.innerHeight || 1;
-    const maxScroll = Math.max(0, sectionEl.offsetHeight - vh);
-    const sectionTopDoc = window.scrollY + sectionEl.getBoundingClientRect().top;
-    const ratio = count > 1 ? clamped / (count - 1) : 0;
-    window.scrollTo({
-      top: Math.max(0, sectionTopDoc + ratio * maxScroll),
-      behavior: 'smooth',
+  useEffect(() => {
+    let active = true;
+    const sync = () => setTestimonials(getTestimonials());
+    sync();
+    void fetchTestimonialsFromSupabase().then((rows) => {
+      if (active && rows) setTestimonials(rows);
     });
+    window.addEventListener('storage', sync);
+    window.addEventListener('rotaract_testimonials_updated', sync);
+    return () => {
+      active = false;
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('rotaract_testimonials_updated', sync);
+    };
   }, []);
+
+  const scrollToIndex = useCallback(
+    (targetIndex: number) => {
+      const sectionEl = sectionRef.current;
+      if (!sectionEl) return;
+      const count = testimonials.length;
+      const clamped = Math.max(0, Math.min(count - 1, targetIndex));
+      const vh = window.innerHeight || 1;
+      const maxScroll = Math.max(0, sectionEl.offsetHeight - vh);
+      const sectionTopDoc = window.scrollY + sectionEl.getBoundingClientRect().top;
+      const ratio = count > 1 ? clamped / (count - 1) : 0;
+      window.scrollTo({
+        top: Math.max(0, sectionTopDoc + ratio * maxScroll),
+        behavior: 'smooth',
+      });
+    },
+    [testimonials.length]
+  );
 
   const paginate = useCallback(
     (direction: number) => {
-      const count = TESTIMONIALS.length;
+      const count = testimonials.length;
+      if (!count) return;
       scrollToIndex((activeIndexRef.current + direction + count) % count);
     },
-    [scrollToIndex]
+    [scrollToIndex, testimonials.length]
   );
 
   useEffect(() => {
     const sectionEl = sectionRef.current;
     if (!sectionEl) return;
 
-    const count = TESTIMONIALS.length;
+    const count = testimonials.length;
+    if (!count) return;
     let sectionHeight = sectionEl.offsetHeight || 1;
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -183,7 +209,7 @@ export function Testimonials() {
       window.removeEventListener('resize', handleResize);
       motionQuery.removeEventListener?.('change', handleMotionChange);
     };
-  }, []);
+  }, [testimonials.length]);
 
   return (
     <section
@@ -206,7 +232,7 @@ export function Testimonials() {
 
           {/* Sliding Quote Slot */}
           <div className="relative mx-auto mt-7 h-[190px] max-w-2xl overflow-hidden sm:h-[155px] md:h-[145px]">
-            {TESTIMONIALS.map((testimonial, index) => (
+            {testimonials.map((testimonial, index) => (
               <div
                 key={testimonial.name}
                 ref={(el) => {
@@ -230,7 +256,7 @@ export function Testimonials() {
 
           {/* Stationary Circular Profile Frame (photos crossfade inside) */}
           <div className="relative mx-auto mt-6 h-16 w-16 overflow-hidden rounded-full bg-ink/10 ring-4 ring-gold/40">
-            {TESTIMONIALS.map((testimonial, index) => (
+            {testimonials.map((testimonial, index) => (
               <img
                 key={testimonial.name}
                 ref={(el) => {
@@ -251,7 +277,7 @@ export function Testimonials() {
 
           {/* Sliding Name & Role Slot */}
           <div className="relative mt-3 h-12 overflow-hidden">
-            {TESTIMONIALS.map((testimonial, index) => (
+            {testimonials.map((testimonial, index) => (
               <div
                 key={testimonial.name}
                 ref={(el) => {
@@ -282,7 +308,7 @@ export function Testimonials() {
               <ChevronLeft className="h-5 w-5" />
             </button>
             <div className="flex gap-2">
-              {TESTIMONIALS.map((testimonial, testimonialIndex) => (
+              {testimonials.map((testimonial, testimonialIndex) => (
                 <button
                   key={testimonial.name}
                   type="button"

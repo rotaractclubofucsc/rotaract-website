@@ -5,11 +5,11 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 
 const HERO_IMAGES = [
 {
-  src: "/15c49e70-0bc5-439e-a10f-5b208e5e4a2a.jpg",
+  src: "/assets/gallery/IMG_8224.webp",
   alt: 'Rotaract volunteers working together on a campus clean-up'
 },
 {
-  src: "/a606c5f2-4ff7-416b-b188-84bc639f0afb.jpg",
+  src: "/assets/gallery/NO_FUSION_0723_033_(1).webp",
   alt: 'Rotaract student leaders celebrating together at a community event'
 }];
 
