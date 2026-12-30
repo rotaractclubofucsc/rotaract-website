@@ -407,6 +407,20 @@ export async function fetchArticlesFromSupabase(): Promise<Article[] | null> {
   return mapped;
 }
 
+export function parseArticleTimestamp(article: Article): number {
+  const parsed = Date.parse(article.date || '');
+  if (!Number.isNaN(parsed)) return parsed;
+  const fallbackYear = Number(article.year);
+  if (!Number.isNaN(fallbackYear) && fallbackYear > 1900) {
+    return Date.UTC(fallbackYear, 0, 1);
+  }
+  return 0;
+}
+
+export function sortArticlesLatest(list: Article[]): Article[] {
+  return [...list].sort((a, b) => parseArticleTimestamp(b) - parseArticleTimestamp(a));
+}
+
 export function getArticles(includePrivate = false): Article[] {
   let list = ARTICLES;
   if (typeof window !== 'undefined') {

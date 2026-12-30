@@ -1,0 +1,311 @@
+/* ==========================================================================
+   The UCSC Blog · RACUCSC Digital Broadsheet Design System
+   Night Edition (default) & Day Edition
+   ========================================================================== */
+
+.np-root {
+  --np-cyan: #66C3E5;
+  --np-magenta: #E88CAB;
+  --np-yellow: #EAE06A;
+  --np-lavender: #E4DCF7;
+  --np-mint: #8EC5A2;
+  --np-cream: #E9D9B4;
+  --np-gold: #C5A047;
+  font-family: 'Newsreader', Georgia, serif;
+}
+
+.np-root[data-edition='night'] {
+  --np-desk: #111214;
+  --np-paper: #1E1F21;
+  --np-paper-elevated: #26272A;
+  --np-paper-deep: #151618;
+  --np-ink: #E8E3D5;
+  --np-ink-muted: rgba(232, 227, 213, 0.72);
+  --np-ink-faint: rgba(232, 227, 213, 0.45);
+  --np-rule: rgba(232, 227, 213, 0.22);
+  --np-rule-strong: rgba(232, 227, 213, 0.78);
+  --np-slab-bg: #E6E2D6;
+  --np-slab-ink: #18191B;
+  --np-dock-bg: rgba(14, 15, 17, 0.96);
+  --np-dot-color: rgba(232, 227, 213, 0.14);
+  --np-dot-bg: #141517;
+  --np-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+}
+
+.np-root[data-edition='day'] {
+  --np-desk: #D6D0C2;
+  --np-paper: #F3EFE4;
+  --np-paper-elevated: #ECE6D6;
+  --np-paper-deep: #E5DEC9;
+  --np-ink: #17181A;
+  --np-ink-muted: rgba(23, 24, 26, 0.74);
+  --np-ink-faint: rgba(23, 24, 26, 0.5);
+  --np-rule: rgba(23, 24, 26, 0.2);
+  --np-rule-strong: rgba(23, 24, 26, 0.85);
+  --np-slab-bg: #17181A;
+  --np-slab-ink: #F3EFE4;
+  --np-dock-bg: rgba(24, 23, 20, 0.96);
+  --np-dot-color: rgba(23, 24, 26, 0.12);
+  --np-dot-bg: #E8E2D2;
+  --np-shadow: 0 28px 80px rgba(23, 20, 14, 0.25);
+}
+
+/* Typography utilities */
+.font-np-display {
+  font-family: 'Instrument Serif', 'Cormorant Infant', Georgia, serif;
+}
+
+.font-np-serif {
+  font-family: 'Newsreader', Georgia, serif;
+}
+
+.font-np-mono {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Subtle paper grain surface */
+.np-paper-grain {
+  position: relative;
+  background-color: var(--np-paper);
+  color: var(--np-ink);
+  box-shadow: var(--np-shadow);
+}
+
+.np-paper-grain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.28'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  opacity: 0.14;
+  mix-blend-mode: overlay;
+}
+
+.np-root[data-edition='day'] .np-paper-grain::before {
+  opacity: 0.28;
+  mix-blend-mode: multiply;
+}
+
+.np-paper-grain > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Halftone dot screens (pure CSS, zero CORS canvas issues) */
+.np-halftone-screen {
+  background-color: var(--np-dot-bg);
+  background-image: radial-gradient(var(--np-dot-color) 1.15px, transparent 1.25px);
+  background-size: 4px 4px;
+}
+
+.np-halftone-photo {
+  filter: grayscale(100%) contrast(1.26) brightness(0.92);
+}
+
+.np-root[data-edition='day'] .np-halftone-photo {
+  filter: grayscale(100%) contrast(1.22) brightness(1.02);
+}
+
+.np-halftone-dots-overlay {
+  background-image:
+    radial-gradient(rgba(18, 19, 21, 0.58) 1px, transparent 1.25px),
+    radial-gradient(rgba(232, 227, 213, 0.22) 0.75px, transparent 1px);
+  background-size: 4px 4px, 4px 4px;
+  background-position: 0 0, 2px 2px;
+  mix-blend-mode: multiply;
+  opacity: 0.78;
+}
+
+.np-root[data-edition='day'] .np-halftone-dots-overlay {
+  background-image: radial-gradient(rgba(23, 24, 26, 0.36) 0.95px, transparent 1.2px);
+  background-size: 4px 4px;
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+}
+
+/* Plate inactive halftone swatch pattern */
+.np-plate-halftone {
+  background-image: radial-gradient(currentColor 1.05px, transparent 1.25px);
+  background-size: 3.5px 3.5px;
+}
+
+/* Cyan editor's wavy markup underline */
+.np-wavy-cyan {
+  height: 10px;
+  width: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='10' viewBox='0 0 22 10'%3E%3Cpath d='M0 5 Q5.5 0.5 11 5 T22 5' fill='none' stroke='%2366C3E5' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: left center;
+}
+
+/* Magnifying loupe hover effect driven by CSS variables --lx / --ly */
+.np-loupe-lens {
+  position: absolute;
+  width: 132px;
+  height: 132px;
+  border-radius: 9999px;
+  pointer-events: none;
+  left: calc(var(--lx, 50%) - 66px);
+  top: calc(var(--ly, 50%) - 66px);
+  overflow: hidden;
+  border: 1.5px solid rgba(232, 227, 213, 0.85);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.52),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: scale(0.84);
+  transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 6;
+}
+
+.np-loupe-host:hover .np-loupe-lens {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.np-loupe-inner {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: calc(var(--lw, 400px) * 1.18) calc(var(--lh, 260px) * 1.18);
+  background-position:
+    calc(66px - var(--lx-px, 200px) * 1.18)
+    calc(66px - var(--ly-px, 130px) * 1.18);
+  filter: contrast(1.06) saturate(1.08);
+}
+
+.np-loupe-crosshair {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(232, 227, 213, 0.35) 50%, transparent calc(50% + 0.5px)) center / 18px 18px no-repeat,
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(232, 227, 213, 0.35) 50%, transparent calc(50% + 0.5px)) center / 18px 18px no-repeat;
+}
+
+/* Editorial drop cap for newspaper reading body */
+.np-dropcap::first-letter {
+  font-family: 'Instrument Serif', Georgia, serif;
+  float: left;
+  font-size: 4.15rem;
+  line-height: 0.78;
+  padding-right: 0.55rem;
+  padding-top: 0.25rem;
+  color: var(--np-ink);
+  font-weight: 400;
+}
+
+/* Cut-and-paste dashed box */
+.np-cut-dashed {
+  border: 1.5px dashed var(--np-rule-strong);
+}
+
+/* Press feed transition streaks */
+@keyframes np-streak-scroll {
+  0% { transform: translateY(-28%); }
+  100% { transform: translateY(28%); }
+}
+
+.np-press-streak {
+  animation: np-streak-scroll 0.28s linear infinite;
+}
+
+/* ── Cinematic 3D Fold Pressroom Ambience ───────────────────────────────── */
+.np-fold-ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 68% 60% at 52% 48%, rgba(30, 32, 36, 0.28) 0%, rgba(5, 5, 7, 0.94) 68%, #020203 100%);
+}
+
+.np-root[data-edition='day'] .np-fold-ambient {
+  background:
+    radial-gradient(ellipse 72% 62% at 52% 48%, rgba(214, 208, 194, 0.12) 0%, rgba(28, 25, 20, 0.72) 72%, rgba(12, 10, 8, 0.9) 100%);
+}
+
+/* Specular fold ridge line across the horizontal crease */
+.np-crease-highlight {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(232, 227, 213, 0.78) 28%,
+    rgba(255, 255, 255, 0.9) 52%,
+    rgba(232, 227, 213, 0.52) 78%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+}
+
+/* Physically sheared paper gap behind the animated editor's scissors */
+.np-cut-gap {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.82) 0%,
+    var(--np-desk) 42%,
+    var(--np-desk) 68%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.75),
+    0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.np-root[data-edition='day'] .np-cut-gap {
+  background: linear-gradient(
+    180deg,
+    rgba(23, 24, 26, 0.35) 0%,
+    var(--np-desk) 48%,
+    var(--np-desk) 78%,
+    rgba(255, 255, 255, 0.65) 100%
+  );
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+/* Subtle top rewind strip on ArticlePage */
+.np-rewind-pill {
+  background-color: var(--np-paper-deep);
+  border-color: var(--np-rule);
+  color: var(--np-ink-muted);
+}
+
+/* Crisp black-on-white broadsheet print output */
+@media print {
+  .np-no-print {
+    display: none !important;
+  }
+
+  html,
+  body,
+  .np-root {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    --np-desk: #FFFFFF !important;
+    --np-paper: #FFFFFF !important;
+    --np-paper-elevated: #F6F6F6 !important;
+    --np-paper-deep: #F0F0F0 !important;
+    --np-ink: #000000 !important;
+    --np-ink-muted: #222222 !important;
+    --np-ink-faint: #555555 !important;
+    --np-rule: rgba(0, 0, 0, 0.25) !important;
+    --np-rule-strong: #000000 !important;
+    --np-slab-bg: #111111 !important;
+    --np-slab-ink: #FFFFFF !important;
+    --np-shadow: none !important;
+  }
+
+  .np-paper-grain {
+    box-shadow: none !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0.5in !important;
+  }
+
+  .np-paper-grain::before {
+    display: none !important;
+  }
+}
